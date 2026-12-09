@@ -64,6 +64,11 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .er.gh:first-child{padding-top:6px}
 .gh b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .er input[type=color]{width:32px;height:26px;padding:1px;cursor:pointer}
+.cw{position:relative;display:block;width:32px;height:26px}
+.cx{position:absolute;top:-7px;right:-7px;width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--rule2);background:var(--panel);color:var(--muted);font-size:11px;line-height:1;cursor:pointer;opacity:0} /* resets a picked color. It shows on hover or focus. */
+.er:hover .cx,.cx:focus-visible{opacity:1}
+.cx[hidden]{display:none}
+.er input[type=color].auto{border-style:dashed;opacity:.5} /* an automatic color: dashed and pale. A picked color is solid. */
 #edl{flex:1;overflow:auto;padding:0 18px 14px}
 .er{display:grid;grid-template-columns:1fr 32px 1fr;gap:10px;align-items:center;padding:3px 0}
 .er code{font:400 11px "Geist Mono",ui-monospace,monospace;color:var(--soft);overflow:hidden;text-overflow:ellipsis}
@@ -254,21 +259,22 @@ function scopeDays(){
  if(S.view=="heat"||S.span=="all")return DAYS_ALL;
  if(S.span=="day")return [S.end];
  const f=toMs(S.end)-dow(S.end)*DAY;return Array.from({length:7},(_,i)=>toStr(f+i*DAY))}
-function rank(rs){
+function rank(rs,cs=rs){ // rs: the rows to rank. cs: the rows that decide the colors (the visible range)
  const t=new Map();rs.forEach(r=>{const k=keyOf(r);t.set(k,(t.get(k)||0)+r[4])});
- const order=[...t].sort((a,b)=>b[1]-a[1]), col=stableCols(S.by);
+ const order=[...t].sort((a,b)=>b[1]-a[1]), col=colorsFor(S.by,cs);
  return{order,t,col,colorOf:k=>col.get(k)||GRAY}}
-// colors come from the all-time ranking, so they stay the same when filters change
+// colors come from the ranking of the visible range. A color the user picked always wins and takes no palette slot.
 const colorKey=(by,id)=>"#color:"+(by=="dev"?"dev:":"")+id; // a device key never clashes with an app id or a category
 const prefOf=k=>{const v=k in edits.cat?edits.cat[k]:(D.extra.cat||{})[k];return /^#[0-9a-f]{6}$/i.test(v||"")?v:""}; // user color: "#color:<app id or category>" in categories.json
-function stableCols(by){
- if(_sc[by])return _sc[by];
- const key=r=>by=="app"?r[3]:by=="cat"?D.appCat[r[3]]:r[0],t=new Map();
- D.rows.forEach(r=>{const k=key(r);t.set(k,(t.get(k)||0)+r[4])});
+function colorsFor(by,rows){
+ const key=r=>by=="app"?r[3]:by=="cat"?D.appCat[r[3]]:r[0],t=new Map(),pref=new Map();
+ rows.forEach(r=>{const k=key(r);t.set(k,(t.get(k)||0)+r[4])});
+ (by=="app"?D.apps:by=="cat"?D.cats:D.deviceKeys).forEach((id,k)=>{const c=prefOf(colorKey(by,id));if(c)pref.set(k,c)});
  const col=new Map();let i=0;
- for(const [k] of [...t].sort((a,b)=>b[1]-a[1])){if(by=="cat"&&D.cats[k]=="Other"){col.set(k,GRAY);continue}if(i<PAL.length)col.set(k,PAL[i++])}
- (by=="app"?D.apps:by=="cat"?D.cats:D.deviceKeys).forEach((id,k)=>{const c=prefOf(colorKey(by,id));if(c)col.set(k,c)});
- return _sc[by]=col}
+ for(const [k] of [...t].sort((a,b)=>b[1]-a[1])){if(pref.has(k))continue;if(by=="cat"&&D.cats[k]=="Other"){col.set(k,GRAY);continue}if(i<PAL.length)col.set(k,PAL[i++])}
+ pref.forEach((c,k)=>col.set(k,c));
+ return col}
+function stableCols(by){return _sc[by]||(_sc[by]=colorsFor(by,D.rows))} // all-time colors, for the edit dialog and the category badges
 const tickFor=m=>{const C=[60,120,300,600,900,1800,3600,7200,10800,14400,21600,43200,86400];const st=C.find(c=>m/c<=4)||86400;return{st,top:Math.max(st,Math.ceil(m/st)*st)}};
 const tl=v=>t("tick",v);
 
@@ -455,7 +461,7 @@ function render(){
  const slotOf=r=>cal?DAYS_ALL.indexOf(r[1])*24+r[2]:heat?dow(r[1])*24+r[2]:S.span=="day"?r[2]:days.indexOf(r[1]);
  let pr=S.pick===null?rowsIn:rowsIn.filter(r=>slotOf(r)===S.pick);
  if(heat&&!cal&&S.hm!="sum"&&S.pick!==null){const n=days.filter(d=>dow(d)==(S.pick/24|0)).length||1;pr=pr.map(r=>[r[0],r[1],r[2],r[3],r[4]/n])}
- const rk=rank(S.view=="line"||S.pick===null&&heat?rowsIn:pr);
+ const rk=rank(S.view=="line"||S.pick===null&&heat?rowsIn:pr,rowsIn);
  sync();
  $("eb").textContent="SCREEN TIME REPORT · "+FIRST+" → "+LAST;
  $("meta").textContent=t("meta",D.devices.length,DAYS_ALL.length);
@@ -498,13 +504,14 @@ const filterEd=()=>{const ws=$("eq").value.split(",").map(w=>norm(w)).filter(Boo
  rows.filter(h=>h.classList.contains("gh")).forEach(h=>{h.hidden=!!ws.length&&!rows.some(r=>r!=h&&r.dataset.g==h.dataset.g&&!r.hidden)})}; // a header stays while one of its apps matches
 const ckey=i=>colorKey(tab,tab=="cat"?D.cats[D.appCat[i]]:tab=="dev"?D.deviceKeys[i]:D.apps[i]);
 const effCol=i=>stableCols(tab).get(tab=="cat"?D.appCat[i]:i)||GRAY;
-const syncPickers=()=>document.querySelectorAll("#edl [data-c]").forEach(el=>{const i=+el.dataset.c;el.value=effCol(i)});
+const isAuto=i=>!prefOf(ckey(i)),autoTip="Automatic color. Pick one to keep it.";
+const syncPickers=()=>document.querySelectorAll("#edl [data-c]").forEach(el=>{const i=+el.dataset.c,a=isAuto(i);el.value=effCol(i);el.classList.toggle("auto",a);el.title=a?autoTip:"";const x=el.parentNode.querySelector(".cx");if(x)x.hidden=a});
 const openTab=t=>{tab=t;const T=TABS[t],keys=T.keys(),use=keys.map(()=>0);D.rows.forEach(r=>use[r[T.slot]]+=r[4]);
  document.querySelectorAll(".edt button").forEach(b=>{b.classList.toggle("on",b.dataset.t==t);b.setAttribute("aria-selected",b.dataset.t==t)});
  $("cl").innerHTML=t=="cat"?D.cats.map(c=>`<option value="${esc(c)}">`).join(""):"";
  const cu=D.cats.map(()=>0);if(t=="cat")use.forEach((v,i)=>cu[D.appCat[i]]+=v); // the Category tab groups apps by category, biggest category first
  const ord=keys.map((a,i)=>i).sort((x,y)=>t=="cat"&&D.appCat[x]!=D.appCat[y]?cu[D.appCat[y]]-cu[D.appCat[x]]||D.appCat[x]-D.appCat[y]:use[y]-use[x]),seen=new Set();
- const color=(i,title)=>`<input type="color" data-c="${i}" value="${effCol(i)}" aria-label="Color"${title?` title="${esc(title)}"`:""}>`;
+ const color=i=>{const a=isAuto(i);return `<span class="cw"><input type="color" data-c="${i}" value="${effCol(i)}"${a?` class="auto" title="${autoTip}"`:""} aria-label="Color"><button type="button" class="cx" data-r="${i}" title="Use the automatic color" aria-label="Use the automatic color"${a?" hidden":""}>×</button></span>`};
  let html="",prev=-1;
  ord.forEach(i=>{const c=D.appCat[i];
   if(t=="cat"&&c!=prev){prev=c;html+=`<div class="er gh" data-g="${c}">${color(i)}<b title="${esc(D.cats[c])}">${esc(D.cats[c])}</b></div>`} // one header per category holds its color
@@ -529,6 +536,7 @@ const setColor=(i,v)=>{const key=ckey(i);
  if(v||LIVE)edits.cat[key]=v;else delete edits.cat[key];saveEdits("cat");put("cat",key,v);syncPickers()};
 // Static file: save on every key. Served: save when the field loses focus.
 $("edl").oninput=e=>{if(e.target.dataset.i){e.target.title=e.target.value;if(tab!="cat"&&!LIVE)commit(e)}};
+$("edl").onclick=e=>{const b=e.target.closest("[data-r]");if(b)setColor(+b.dataset.r,"")};
 $("edl").onchange=e=>{if(e.target.dataset.c)setColor(+e.target.dataset.c,e.target.value);else if(e.target.dataset.i&&(tab=="cat"||LIVE))commit(e)};
 // Reset needs a 1 s press and hold, so one click cannot erase the edits
 {const b=$("rs");let tm=0;
