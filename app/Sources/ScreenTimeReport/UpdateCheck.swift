@@ -6,6 +6,7 @@ import Core
 enum UpdateCheck {
     private static let key = "checkForUpdates"
     private static let api = URL(string: "https://api.github.com/repos/ripsang/hours-gone-screen-time/releases/latest")!
+    private static let site = URL(string: "https://ripsang.github.io/hours-gone-screen-time/")!
 
     static var enabled: Bool {
         get { UserDefaults.standard.bool(forKey: key) }
@@ -24,15 +25,14 @@ enum UpdateCheck {
         var request = URLRequest(url: api, timeoutInterval: 10)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: request) { data, _, _ in
-            struct Release: Decodable { let tag_name: String; let html_url: URL }
+            struct Release: Decodable { let tag_name: String }
             DispatchQueue.main.async {
-                guard let data, let release = try? JSONDecoder().decode(Release.self, from: data),
-                      release.html_url.host == "github.com" else {
+                guard let data, let release = try? JSONDecoder().decode(Release.self, from: data) else {
                     if manual { message("Cannot check for updates", "Check your internet connection. Then try again.") }
                     return
                 }
                 if isNewer(release.tag_name, than: current) {
-                    alert(release.tag_name, release.html_url, current: current)
+                    alert(release.tag_name, current: current)
                 } else if manual {
                     message("You are up to date", "You have the latest version: \(current).")
                 }
@@ -47,12 +47,12 @@ enum UpdateCheck {
         alert.runModal()
     }
 
-    private static func alert(_ tag: String, _ page: URL, current: String) {
+    private static func alert(_ tag: String, current: String) {
         let alert = NSAlert()
         alert.messageText = "A new version is available: \(tag)"
         alert.informativeText = "You have version \(current)."
         alert.addButton(withTitle: "Open the download page")
         alert.addButton(withTitle: "Later")
-        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(page) }
+        if alert.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(site) }
     }
 }
