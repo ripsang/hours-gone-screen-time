@@ -1,0 +1,10 @@
+output/
+_site/
+__pycache__/
+.DS_Store
+app-names.json
+categories.json
+device-names.json
+TODO.md
+.impeccable.md
+.swiftpm/

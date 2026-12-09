@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hours Gone: Screen Time Report</title>
+<style>
+:root{--ease:cubic-bezier(.25,1,.5,1);--paper:#f5f5f5;--panel:#fff;--ink:#2d3142;--muted:#4f5d75;--soft:#5a6580;--rule:rgba(45,49,66,.12);--rule2:#bfc0c0;--accent:#bf4520;--grid:rgba(45,49,66,.09);--tint:rgba(45,49,66,.06)}
+@media(prefers-color-scheme:dark){:root{--paper:#2d3142;--panel:#363b50;--ink:#f5f5f5;--muted:#bfc0c0;--soft:#949eb2;--rule:rgba(245,245,245,.12);--rule2:rgba(191,192,192,.28);--accent:#f08a59;--grid:rgba(245,245,245,.09);--tint:rgba(245,245,245,.07)}}
+*{box-sizing:border-box}
+html{overflow-y:scroll}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Geist,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{-webkit-user-select:none;user-select:none}
+main{max-width:1040px;margin:0 auto;padding:36px 20px 56px}
+.mono{font-family:"Geist Mono",ui-monospace,Menlo,monospace}
+.top{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+.top>div:first-child{display:contents}
+.top #eb,.top h1{grid-column:1}
+.side{grid-column:2;grid-row:2/4;align-self:end}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:relative}
+.acts .btn{justify-content:center}
+#cp{position:relative}
+#cp::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:max-content;max-width:260px;padding:6px 10px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease)}
+#cp:hover::after,#cp:focus-visible::after{opacity:1;transform:none;transition-delay:.3s}
+#cp.on::after{opacity:1;transform:none}
+#rs{position:relative;background-image:linear-gradient(var(--rule2),var(--rule2));background-repeat:no-repeat;background-size:0 100%}
+#rs.hold{background-size:100% 100%;transition:background-size 1s linear}
+#rs::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:0;z-index:5;width:max-content;max-width:220px;padding:6px 10px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease)}
+#rs:hover::after,#rs:focus-visible::after{opacity:1;transform:none;transition-delay:.3s}
+#rs.tip::after{opacity:1;transform:none;transition-delay:0s}
+@media(prefers-reduced-motion:reduce){#cp::after,#rs::after{transition:none}#rs.hold{transition:none}}
+.eyebrow{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+h1{font:400 44px/1.1 "Instrument Serif","Noto Serif TC",Georgia,serif;margin:6px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.kscope{margin-top:24px;min-height:16px}
+.kpis{display:grid;grid-template-columns:1.1fr 1fr 1fr .9fr;gap:12px;margin:10px 0 16px}
+.kpi{border:1px solid var(--rule);background:var(--panel);border-radius:6px;padding:14px 16px;min-width:0}
+.kpi .k{font:500 10px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.kpi .v{font:400 30px/36px "Instrument Serif","Noto Serif TC",Georgia,serif;height:36px;margin:4px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v.s{font-size:22px}
+.kpi .d{min-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{border:1px solid var(--rule);background:var(--panel);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.grp{display:flex;align-items:center;gap:8px}
+.btn,.edb button{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:6px;padding:4px 12px;cursor:pointer}
+dialog{width:min(640px,92vw);height:min(80vh,720px);background:var(--paper);color:var(--ink);border:1px solid var(--rule2);border-radius:8px;padding:0}
+dialog[open]{display:flex;flex-direction:column}
+dialog:focus{outline:none}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.ic{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn,.seg button,.edb button,.edt button,.nav button{display:inline-flex;align-items:center;gap:6px}
+.nav button .ic,.x .ic{width:16px;height:16px}
+.x{display:inline-flex;align-items:center;justify-content:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){#refresh:disabled .ic{animation:spin 1s linear infinite}}
+.edh{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 4px 18px}
+.x{font:inherit;font-size:22px;line-height:1;width:30px;height:30px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.edt{display:flex;gap:4px;padding:0 18px;border-bottom:1px solid var(--rule)}
+.edt button{font:inherit;font-size:13px;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 14px;cursor:pointer}
+.edt .on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.edb{display:flex;justify-content:flex-end;gap:8px;padding:10px 18px}
+#eq{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:6px;padding:4px 10px}
+.er[hidden]{display:none}
+.cg .er:not(.gh) code{padding-left:42px} /* line the app names up with the category name, past its color */
+.er.gh{display:flex;gap:10px;padding-top:16px}
+.er.gh:first-child{padding-top:6px}
+.gh b{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.er input[type=color]{width:32px;height:26px;padding:1px;cursor:pointer}
+#edl{flex:1;overflow:auto;padding:0 18px 14px}
+.er{display:grid;grid-template-columns:1fr 32px 1fr;gap:10px;align-items:center;padding:3px 0}
+.er code{font:400 11px "Geist Mono",ui-monospace,monospace;color:var(--soft);overflow:hidden;text-overflow:ellipsis}
+.er input{text-overflow:ellipsis;font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--rule2);border-radius:4px;background:var(--panel);color:var(--ink)}
+.cl{font:500 10px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+.seg{display:inline-flex;height:30px;box-sizing:border-box;border:1px solid var(--rule2);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:13px;color:var(--ink);background:none;border:0;padding:0 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule2)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.seg button:disabled{color:var(--rule2);cursor:default}
+select,input[type=search]{font:inherit;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:6px;padding:0 10px;height:30px;box-sizing:border-box}
+.chk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:13px;cursor:pointer}
+.chip{background:var(--ink);color:var(--paper);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
+.ctl{display:grid;grid-template-columns:minmax(max-content,1.5fr) minmax(max-content,1fr) minmax(max-content,1.3fr) minmax(0,1fr);gap:16px 20px;align-items:end}
+.ctl .grp{flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.ctl .seg{display:flex;width:100%}
+.ctl .seg button{flex:1;justify-content:center;padding:0 8px;white-space:nowrap}
+.ctl select,.ctl input[type=search]{width:100%;min-width:0}
+.ctl .chk{height:30px}
+#g-view{grid-area:1/1}#g-span,#g-hm{grid-area:1/2}#g-grain,#g-lay{grid-area:1/3}#chip{grid-area:1/4;justify-self:start;align-self:end}
+#g-by{grid-area:2/1}#g-dev{grid-area:2/2}#g-q{grid-area:2/3}.ctl .chk{grid-area:2/4}
+.btn,.seg button,.edb button,.edt button,.nav button,.lg,.chip,.cat,select{transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),opacity .15s var(--ease)}
+.row{transition:background-color .15s var(--ease)}
+@media(hover:hover) and (pointer:fine){
+ .x:hover{background:var(--tint);color:var(--ink)}
+ .edt button:hover{color:var(--ink)}
+ .btn:hover,.edb button:hover{background:var(--tint)}
+ .seg button:not(.on):not(:disabled):hover{background:var(--tint)}
+ .drill .row:hover{background:var(--tint)}
+ .drill .row:hover .name{text-decoration:underline}
+ .cat:hover{outline:1px solid var(--rule2)}
+}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg button:focus-visible{outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){@keyframes in{from{opacity:.4}to{opacity:1}}#chart.in{animation:in .15s var(--ease)}}
+.hide{display:none!important}
+.vh{visibility:hidden}
+.nav{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px}
+.nav button{font-size:22px;line-height:1;border:0;background:none;color:var(--ink);cursor:pointer;padding:0 8px}
+.nav button:disabled{color:var(--rule2);cursor:default}
+.nav .rg{font:400 28px/36px "Instrument Serif","Noto Serif TC",Georgia,serif;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+#chart{width:100%;height:auto;display:block;margin-top:6px}
+#chart text{fill:var(--soft);font:400 11px "Geist Mono",ui-monospace,monospace}
+#chart .hit{cursor:pointer}
+#chart .seg:hover{opacity:.75}
+#chart [data-k]:not(.seg){transition:opacity .15s var(--ease)}
+#chart .hit:hover{fill:var(--ink);fill-opacity:.06}
+#chart.nohit .hit{cursor:default}
+.lgd{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px 14px;margin-top:10px;min-height:50px}
+.lg{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--muted);background:none;border:0;padding:2px 0;cursor:pointer}
+.lg i,.dot{width:10px;height:10px;border-radius:2px;flex:none;display:inline-block}
+.lg.off{opacity:.35}
+h2{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:0 0 6px}
+.row{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+.row:first-of-type{border-top:0}
+.drill .row{cursor:pointer}
+.name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{height:4px;border-radius:2px;margin-top:5px}
+.t{color:var(--muted);font:400 13px "Geist Mono",ui-monospace,monospace;white-space:nowrap}
+.id{font:400 11px "Geist Mono",ui-monospace,monospace;color:var(--soft);margin-left:8px}
+.cat{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:999px;padding:1px 9px;cursor:pointer;white-space:nowrap}
+.cat i{width:7px;height:7px;border-radius:50%;flex:none}
+.more{cursor:pointer;color:var(--accent);justify-content:center}
+#tip{position:fixed;z-index:9;display:none;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--rule2);border-radius:6px;padding:10px 12px;font-size:12px;min-width:190px;max-width:300px}
+#tip b{display:block;font-weight:600}
+#tip .r{display:flex;align-items:center;gap:6px;margin-top:4px}
+#tip .r i{width:8px;height:8px;border-radius:2px;flex:none}
+#tip .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tip .r em{font:400 12px "Geist Mono",ui-monospace,monospace;font-style:normal;color:var(--muted)}
+#tip .r.b{font-weight:600}
+@media(max-width:960px){.ctl{grid-template-columns:1fr 1fr}.ctl>*{grid-area:auto!important;justify-self:stretch!important}.ctl #g-view{grid-column:1/-1!important}.ctl #chip{justify-self:start!important}}
+@media(max-width:760px){.ctl{grid-template-columns:1fr}.ctl #g-view{grid-column:auto!important}.kpis{grid-template-columns:1fr 1fr}h1{font-size:36px}.top{grid-template-columns:1fr}.side{grid-column:1;grid-row:4;margin-top:8px}.acts{flex-wrap:wrap}}
+</style></head><body><main>
+<div class="top"><div>
+<div class="eyebrow" id="eb"></div>
+<h1>Hours Gone</h1>
+<div class="sub" id="meta"></div>
+</div><div class="side"><div class="acts"><button class="btn hide" id="refresh" data-ic="refresh">Refresh</button><button class="btn" id="edit" data-ic="edit">Edit names</button><button class="btn" id="csv" data-ic="download">Export CSV</button><button class="btn" id="cp" data-ic="copy" data-tip="Copies a summary of your usage, with questions, to paste into an AI chat such as ChatGPT or Claude. Nothing is sent from here. The text contains your app names.">Copy for AI</button></div></div></div>
+
+<div class="eyebrow kscope" id="kscope"></div>
+<div class="kpis" id="kpis"></div>
+
+<section class="panel">
+ <div class="ctl">
+  <div class="grp" id="g-view"><span class="cl">View</span><div class="seg" data-k="view"><button data-v="bar" data-ic="bars">Bars</button><button data-v="line" data-ic="trend">Trend</button><button data-v="heat" data-ic="heat">Heatmap</button><button data-v="time" data-ic="time">Timeline</button></div></div>
+  <div class="grp" id="g-span"><span class="cl">Range</span><div class="seg" data-k="span"><button data-v="day" data-ic="sun">Day</button><button data-v="week" data-ic="week">Week</button><button data-v="all" data-ic="all">All</button></div></div>
+  <div class="grp hide" id="g-hm"><span class="cl">Heatmap</span><div class="seg" data-k="hm"><button data-v="avg" data-ic="avg">Average</button><button data-v="sum" data-ic="sum">Sum</button><button data-v="cal" data-ic="cal">Daily</button></div></div>
+  <div class="grp" id="g-grain"><span class="cl">Interval</span><div class="seg" data-k="grain"><button data-v="hour" data-ic="clock">Hour</button><button data-v="day" data-ic="sun">Day</button></div></div>
+  <div class="grp" id="g-by"><span class="cl">Group by</span><div class="seg" data-k="by"><button data-v="app" data-ic="app">App</button><button data-v="cat" data-ic="cat">Category</button><button data-v="dev" data-ic="dev">Device</button></div></div>
+  <div class="grp" id="g-lay"><span class="cl">Device</span><div class="seg" data-k="lay"><button data-v="sum" data-ic="sum">Total</button><button data-v="group" data-ic="cols">Side by side</button></div></div>
+  <span class="chip hide" id="chip"></span>
+  <div class="grp" id="g-dev"><select id="dev" aria-label="Device"></select></div>
+  <div class="grp" id="g-q"><input id="q" type="search" placeholder="instagram, facebook" aria-label="Search"></div>
+  <label class="chk"><input type="checkbox" id="sys"> <span>Include system items</span></label>
+ </div>
+ <div class="nav" id="nav"><button id="prev" aria-label="Previous" title="Previous (←)" aria-keyshortcuts="ArrowLeft" data-ic="prev"></button><span class="rg" id="range"></span><button id="next" aria-label="Next" title="Next (→)" aria-keyshortcuts="ArrowRight" data-ic="next"></button></div>
+ <svg id="chart" viewBox="0 0 960 300" role="img" aria-label="Screen time chart"></svg>
+ <div class="lgd" id="legend"></div>
+</section>
+
+<section class="panel">
+ <h2 id="lt">Most used</h2>
+ <div id="list"></div>
+</section>
+<div id="tip"></div>
+
+<dialog id="ed" tabindex="-1"><div class="edh"><b>Edit names</b><span class="sub" id="edmsg"></span><button type="button" class="x" id="edx" aria-label="Close" data-ic="close"></button></div>
+<div class="edt" role="tablist"><button role="tab" data-t="app" data-ic="app">App</button><button role="tab" data-t="dev" data-ic="dev">Device</button><button role="tab" data-t="cat" data-ic="cat">Category</button></div>
+<div class="edb"><input id="eq" type="search" placeholder="Search" aria-label="Search names" autocomplete="off"><button type="button" id="rs" data-ic="undo" data-tip="Press and hold to reset this tab">Reset tab</button><button type="button" id="ex" data-ic="download">Export</button></div>
+<div id="edl"></div><datalist id="cl"></datalist></dialog>
+<script>
+let D=__DATA__;
+const $=id=>document.getElementById(id);
+const PATHS={refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+ edit:'<path d="M4 20l1-4L16 5a2.1 2.1 0 0 1 3 3L8 19z"/>',
+ download:'<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>',
+ bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',
+ heat:'<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+ avg:'<path d="M5 12h14"/><circle cx="12" cy="6" r="1"/><circle cx="12" cy="18" r="1"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ week:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 15h8"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>',
+ all:'<path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/>',
+ app:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/>',
+ cat:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
+ dev:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ sum:'<path d="M18 5H6l6 7-6 7h12"/>',cols:'<rect x="4" y="5" width="7" height="14" rx="1"/><rect x="13" y="5" width="7" height="14" rx="1"/>',
+ clock:'<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',undo:'<path d="M4 10h11a5 5 0 0 1 0 10H9"/><path d="M8 6l-4 4 4 4"/>',
+ prev:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>'};
+PATHS.trend='<path d="M3 17l6-6 4 4 8-9"/>';
+PATHS.time='<path d="M4 7h8M9 12h10M6 17h7"/>';
+PATHS.copy='<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
+document.querySelectorAll("[data-ic]").forEach(b=>b.insertAdjacentHTML("afterbegin",`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PATHS[b.dataset.ic]}</svg>`));
+const I18N={title:"Hours Gone",refresh:"Refresh",refreshing:"Refreshing…",edit:"Edit names",csv:"Export CSV",copied:"Copied",view:"View",bars:"Bars",trend:"Trend",heat:"Heatmap",avg:"Average",daily:"Daily",
+ range:"Range",day:"Day",week:"Week",all:"All",groupBy:"Group by",category:"Category",device:"Device",sum:"Total",group:"Side by side",grain:"Interval",hour:"Hour",
+ sys:"Include system items",export:"Export",resetTab:"Reset tab",close:"Close",prev:"Previous",next:"Next",
+ wd:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],wd1:["M","T","W","T","F","S","S"],
+ hm:(h,m)=>h?`${h}h ${m}m`:`${m}m`,hrs:s=>s>=3600?`${(s/3600).toFixed(1)}h`:`${Math.round(s/60)}m`,
+ tick:v=>v==0?"0":v>=3600?+(v/3600).toFixed(1)+"h":v/60+"m",hTick:i=>i+"h",
+ other:"Other",others:n=>`Other (${n})`,less:"Less",more:"More",avgDay:"Avg per day",kTotal:"Total time",dailyAvg:d=>`Daily avg ${d}`,noData:"No data",
+ topApp:"Top app",topCat:"Top category",share:p=>`${p}% of total`,peak:"Peak hour",sumOf:h=>`${h} total`,peakAvg:h=>`${h} per day`,allData:n=>`All data · ${n} days`,top:"Most used",
+ onlyCat:"Filter by this category",showMore:n=>`Show more (${n} left)`,chip:c=>`Category: ${c} ✕`,meta:(n,d)=>`${n} devices · ${d} days of data`,
+ allDev:"All devices",total:"Total",noUse:"No usage",perDay:"/ day"};
+const t=(k,...a)=>{const v=I18N[k];return typeof v=="function"?v(...a):v};
+const NK="screentime-app-names",DK="screentime-device-names";
+let ORIG=D.names.slice(),DORIG=D.devices.slice();
+const LIVE=location.protocol=="http:"; // served by the app or by --serve: edits go to the map files
+const load=k=>{try{return LIVE?{}:JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
+const CK="screentime-categories";
+let CORIG=D.cats.slice(),CAPP=D.appCat.slice(),CPH=D.apps.map((a,i)=>CORIG[CAPP[i]]);
+const edits={app:load(NK),dev:load(DK),cat:load(CK)};
+const applyNames=()=>{D.names=D.apps.map((a,i)=>a in edits.app?edits.app[a]||a:ORIG[i]);D.devices=D.deviceKeys.map((k,i)=>k in edits.dev?edits.dev[k]||k:DORIG[i]);
+ const cs=CORIG.slice();D.apps.forEach(a=>{const c=edits.cat[a];if(c&&!cs.includes(c))cs.push(c)});
+ D.cats=cs;D.appCat=D.apps.map((a,i)=>cs.indexOf(edits.cat[a]||CPH[i]))};
+applyNames();
+const download=(name,text,type)=>{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([text],{type}));l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),6e4)};
+const PAL=["#4e79a7","#f28e2b","#e15759","#76b7b2","#59a14f","#edc948","#b07aa1","#ff9da7","#9c755f","#6a5fb8","#d37295","#8cd17d"],GRAY="#a8a29e";
+const DAY=864e5;const WD=t("wd"),WD1=t("wd1");
+const toMs=s=>Date.parse(s+"T00:00:00Z"), toStr=ms=>new Date(ms).toISOString().slice(0,10);
+const dow=s=>(new Date(toMs(s)).getUTCDay()+6)%7, mmdd=s=>s.slice(5).replace("-","/");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=s=>{const m=Math.round(s/60);if(!m&&s>0)return"<1m";return t("hm",Math.floor(m/60),m%60)};
+const hrs=s=>t("hrs",s);
+if(!D.rows.length){document.body.innerHTML=`<main><h1>${t("title")}</h1><p>${t("noData")}</p></main>`}
+let FIRST,LAST,TODAY,MAXEND,DAYS_ALL,SYS,_sc={};
+const derive=()=>{
+ FIRST=D.rows.reduce((m,x)=>x[1]<m?x[1]:m,"9999-99-99");LAST=D.rows.reduce((m,x)=>x[1]>m?x[1]:m,"");
+ TODAY=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);MAXEND=TODAY>LAST?TODAY:LAST; // the week view may reach today
+ DAYS_ALL=[];for(let t=toMs(FIRST);t<=toMs(LAST);t+=DAY)DAYS_ALL.push(toStr(t));
+ SYS=D.cats.indexOf("System");_sc={}};
+derive();
+
+// ---- state ----
+const S={view:"bar",hm:"avg",span:"week",by:"app",lay:"sum",grain:"hour",dev:-1,sys:false,cat:null,qm:null,qk:"",end:MAXEND,pick:null,focus:null,limit:100};
+const VIEW_KEYS=["view","hm","span","by","lay","grain","sys","end"],VK="screentime-view";
+try{Object.assign(S,JSON.parse(sessionStorage.getItem(VK))||{});if(S.end<FIRST||S.end>MAXEND)S.end=MAXEND;$("sys").checked=S.sys}catch(e){}
+let cur=null,VB={w:960,h:300};
+
+// ---- data helpers ----
+const keyOf=r=>S.by=="app"?r[3]:S.by=="cat"?D.appCat[r[3]]:r[0];
+const nameOf=k=>k<0?t("other"):S.by=="app"?D.names[k]:S.by=="cat"?D.cats[k]:D.devices[k];
+let _fk="",_fr=[];
+function filtered(){
+ const k=[S.dev,S.sys,S.cat,S.qk].join("|");
+ if(k!=_fk){_fk=k;_fr=D.rows.filter(r=>(S.dev<0||r[0]==S.dev)&&(S.sys||D.appCat[r[3]]!=SYS)&&(S.cat===null||D.appCat[r[3]]==S.cat)&&(!S.qm||S.qm[r[3]]))}
+ return _fr}
+function scopeDays(){
+ if(S.view=="heat"||S.span=="all")return DAYS_ALL;
+ if(S.span=="day")return [S.end];
+ const f=toMs(S.end)-dow(S.end)*DAY;return Array.from({length:7},(_,i)=>toStr(f+i*DAY))}
+function rank(rs){
+ const t=new Map();rs.forEach(r=>{const k=keyOf(r);t.set(k,(t.get(k)||0)+r[4])});
+ const order=[...t].sort((a,b)=>b[1]-a[1]), col=stableCols(S.by);
+ return{order,t,col,colorOf:k=>col.get(k)||GRAY}}
+// colors come from the all-time ranking, so they stay the same when filters change
+const colorKey=(by,id)=>"#color:"+(by=="dev"?"dev:":"")+id; // a device key never clashes with an app id or a category
+const prefOf=k=>{const v=k in edits.cat?edits.cat[k]:(D.extra.cat||{})[k];return /^#[0-9a-f]{6}$/i.test(v||"")?v:""}; // user color: "#color:<app id or category>" in categories.json
+function stableCols(by){
+ if(_sc[by])return _sc[by];
+ const key=r=>by=="app"?r[3]:by=="cat"?D.appCat[r[3]]:r[0],t=new Map();
+ D.rows.forEach(r=>{const k=key(r);t.set(k,(t.get(k)||0)+r[4])});
+ const col=new Map();let i=0;
+ for(const [k] of [...t].sort((a,b)=>b[1]-a[1])){if(by=="cat"&&D.cats[k]=="Other"){col.set(k,GRAY);continue}if(i<PAL.length)col.set(k,PAL[i++])}
+ (by=="app"?D.apps:by=="cat"?D.cats:D.deviceKeys).forEach((id,k)=>{const c=prefOf(colorKey(by,id));if(c)col.set(k,c)});
+ return _sc[by]=col}
+const tickFor=m=>{const C=[60,120,300,600,900,1800,3600,7200,10800,14400,21600,43200,86400];const st=C.find(c=>m/c<=4)||86400;return{st,top:Math.max(st,Math.ceil(m/st)*st)}};
+const tl=v=>t("tick",v);
+
+// fuzzy search (ignore punctuation/case; letters in order inside a short window)
+const norm=x=>x.toLowerCase().replace(/[^a-z0-9一-鿿]/g,"");
+const fuzzy=(t,w)=>{
+ if(!w||t.includes(w))return true;if(w.length<3)return false;
+ for(let s=t.indexOf(w[0]);s>=0;s=t.indexOf(w[0],s+1)){let i=1;for(let j=s+1;i<w.length&&j<t.length&&j-s<w.length+(w.length<5?1:2);j++)if(t[j]==w[i])i++;if(i==w.length)return true}
+ return false};
+
+// ---- tooltip ----
+const tip=$("tip");
+function showTip(h,e){tip.innerHTML=h;tip.style.display="block";const w=tip.offsetWidth,hh=tip.offsetHeight;tip.style.left=Math.min(e.clientX+14,innerWidth-w-8)+"px";tip.style.top=Math.max(8,Math.min(e.clientY+14,innerHeight-hh-8))+"px"}
+const hideTip=()=>{tip.style.display="none"};
+const trow=(c,n,v,b)=>`<div class="r${b?" b":""}"><i style="background:${c}"></i><span>${esc(n)}</span><em>${v}</em></div>`;
+const pt=e=>{const r=$("chart").getBoundingClientRect();return[(e.clientX-r.left)*VB.w/r.width,(e.clientY-r.top)*VB.h/r.height]};
+
+// ---- chart: stacked / grouped bars ----
+function drawBar(rowsIn,days,rk){
+ const n=S.span=="day"?24:days.length, dayIdx=new Map(days.map((d,i)=>[d,i]));
+ const slot=r=>S.span=="day"?r[2]:dayIdx.get(r[1]);
+ const grp=S.dev<0&&S.lay=="group"&&S.by!="dev";
+ const dt=new Map();rowsIn.forEach(r=>dt.set(r[0],(dt.get(r[0])||0)+r[4]));
+ const ser=grp?[...dt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]):[-1];
+ const bars=ser.map(()=>Array.from({length:n},()=>new Map()));
+ rowsIn.forEach(r=>{const k=keyOf(r),kk=rk.col.has(k)?k:-1,m=bars[grp?ser.indexOf(r[0]):0][slot(r)];m.set(kk,(m.get(kk)||0)+r[4])});
+ const sums=bars.map(sb=>sb.map(m=>[...m.values()].reduce((a,b)=>a+b,0)));
+ const W=960,H=300,L=8,R=52,T=12,B=30,pw=W-L-R,ph=H-T-B;VB={w:W,h:H};
+ const tk=tickFor(Math.max(1,...sums.flat())), ymax=tk.top, bw=pw/n, ns=ser.length, gw=bw*(ns>1?.84:.66), sw=gw/ns;
+ const order=[...rk.order.map(x=>x[0]).filter(k=>rk.col.has(k)),-1];
+ let s="";
+ for(let v=0;v<=ymax;v+=tk.st){const y=T+ph-ph*v/ymax;s+=`<line x1="${L}" x2="${L+pw}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L+pw+8}" y="${y+4}">${tl(v)}</text>`}
+ bars.forEach((sb,si)=>sb.forEach((m,i)=>{let y=T+ph;const x=L+i*bw+(bw-gw)/2+si*sw,w=ns>1?sw*.9:sw,dim=S.pick!==null&&S.pick!==i;
+  order.filter(k=>m.get(k)).forEach(k=>{const h=ph*m.get(k)/ymax;y-=h;s+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,.5)}" data-k="${k}" fill="${k<0?GRAY:rk.colorOf(k)}" opacity="${dim?.28:1}"/>`})}));
+ const every=S.span=="day"?3:Math.ceil(n/10);
+ for(let i=0;i<n;i+=every){const lab=S.span=="day"?t("hTick",i):S.span=="week"?WD1[dow(days[i])]:mmdd(days[i]);s+=`<text x="${L+i*bw+bw/2}" y="${H-10}" text-anchor="middle">${lab}</text>`}
+ bars.forEach((sb,si)=>sb.forEach((_,i)=>{const hx=ns>1?L+i*bw+(bw-gw)/2+si*sw:L+i*bw,hw=ns>1?sw:bw;s+=`<rect class="hit" data-i="${i}" data-s="${si}" x="${hx}" y="${T}" width="${hw}" height="${ph}" fill="transparent"/>`}));
+ $("chart").innerHTML=s;$("chart").classList.remove("nohit");$("legend").innerHTML="";
+ const lab=i=>S.span=="day"?String(i).padStart(2,"0")+":00 – "+String((i+1)%24).padStart(2,"0")+":00":days[i]+" ("+WD[dow(days[i])]+")";
+ cur={kind:"bar",bars,sums,ser,order,rk,lab,days}}
+
+// ---- chart: multi-line trend ----
+function drawLine(rowsIn,days,rk){
+ const hourly=S.grain=="hour"||S.span=="day", nd=days.length, n=hourly?nd*24:nd, dayIdx=new Map(days.map((d,i)=>[d,i]));
+ const idx=r=>hourly?dayIdx.get(r[1])*24+r[2]:dayIdx.get(r[1]);
+ const keys=rk.order.map(x=>x[0]).slice(0,8), kIdx=new Map(keys.map((k,i)=>[k,i]));
+ const lines=keys.map(k=>({k,name:nameOf(k),color:rk.colorOf(k),v:new Float64Array(n)}));
+ const rest=rk.order.length>8?{k:-1,name:t("other"),color:GRAY,v:new Float64Array(n)}:null; if(rest)lines.push(rest);
+ rowsIn.forEach(r=>{const k=keyOf(r),i=kIdx.get(k),ln=i===undefined?rest:lines[i];if(ln)ln.v[idx(r)]+=r[4]});
+ const W=960,H=300,L=8,R=52,T=12,B=30,pw=W-L-R,ph=H-T-B;VB={w:W,h:H};
+ const tk=tickFor(Math.max(1,...lines.map(l=>Math.max(...l.v)))), ymax=tk.top;
+ const X=i=>L+(n>1?pw*i/(n-1):0), Y=v=>T+ph-ph*v/ymax;
+ let s="";
+ for(let v=0;v<=ymax;v+=tk.st)s+=`<line x1="${L}" x2="${L+pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L+pw+8}" y="${Y(v)+4}">${tl(v)}</text>`;
+ if(hourly&&nd>1)days.forEach((d,i)=>{s+=`<line x1="${X(i*24)}" x2="${X(i*24)}" y1="${T}" y2="${T+ph}" stroke="var(--grid)"/>`});
+ const every=Math.ceil(nd/(hourly?8:10));
+ if(hourly&&nd==1)for(let i=0;i<24;i+=3)s+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle">${t("hTick",i)}</text>`;
+ else days.forEach((d,i)=>{if(i%every==0)s+=`<text x="${X(hourly?i*24+(n>24*8?0:12):i)}" y="${H-10}" text-anchor="middle">${nd<=7?WD1[dow(d)]+" ":""}${mmdd(d)}</text>`});
+ lines.forEach((l,j)=>{s+=`<polyline data-j="${j}" points="${Array.from(l.v,(v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ")}" fill="none" stroke="${l.color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>`});
+ s+=`<line id="gl" y1="${T}" y2="${T+ph}" stroke="var(--ink)" stroke-opacity=".35" class="hide"/><circle id="gd" r="4" class="hide"/>`;
+ $("chart").innerHTML=s;$("chart").classList.add("nohit");
+ $("legend").innerHTML=lines.map((l,j)=>`<button class="lg${S.focus!==null&&S.focus!==l.k?" off":""}" data-j="${j}"><i style="background:${l.color}"></i>${esc(l.name)}</button>`).join("");
+ const lab=i=>hourly?days[Math.floor(i/24)]+" ("+WD[dow(days[Math.floor(i/24)])]+") "+String(i%24).padStart(2,"0")+":00 – "+String((i%24+1)%24).padStart(2,"0")+":00":days[i]+" ("+WD[dow(days[i])]+")";
+ cur={kind:"line",lines,n,X,Y,T,ph,L,pw,lab,hourly};hlLine(null)}
+function hlLine(j){
+ if(!cur||cur.kind!="line")return;
+ const fi=S.focus===null?-1:cur.lines.findIndex(l=>l.k===S.focus);
+ $("chart").querySelectorAll("polyline").forEach((p,i)=>{
+  const on=j!==null?i===j:fi>=0?i===fi:true, strong=j!==null?i===j:fi>=0&&i===fi;
+  p.setAttribute("stroke-opacity",on?(strong?1:.9):.12);p.setAttribute("stroke-width",strong?2.6:1.5)})}
+
+// ---- chart: weekday x hour heatmap ----
+function drawHeat(rowsIn,days){
+ const m=Array.from({length:7},()=>new Float64Array(24)), cnt=new Array(7).fill(0);
+ days.forEach(d=>cnt[dow(d)]++);rowsIn.forEach(r=>{m[dow(r[1])][r[2]]+=r[4]});
+ const avg=m.map((row,d)=>Array.from(row,v=>cnt[d]?v/cnt[d]:0)), sum=S.hm=="sum", val=sum?m.map(row=>Array.from(row)):avg, mx=Math.max(1,...val.flat());
+ let pk=[0,0];val.forEach((row,d)=>row.forEach((v,h)=>{if(v>val[pk[0]][pk[1]])pk=[d,h]}));
+ const W=960,H=300,L=44,T=22,gap=3,cw=(W-L-8)/24-gap,ch=32;VB={w:W,h:H};
+ let s="";
+ for(let h=0;h<24;h+=3)s+=`<text x="${L+h*(cw+gap)+cw/2}" y="${T-8}" text-anchor="middle">${h}</text>`;
+ val.forEach((row,d)=>{s+=`<text x="${L-8}" y="${T+d*(ch+gap)+ch/2+4}" text-anchor="end">${WD[d]}</text>`;
+  row.forEach((v,h)=>{const sel=S.pick===d*24+h, o=v?Math.max(.08,v/mx*.8):0, foc=d==pk[0]&&h==pk[1]&&v>0, x=L+h*(cw+gap), y=T+d*(ch+gap);
+   s+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="var(--tint)"/>`;
+   if(v)s+=`<rect class="hit" data-d="${d}" data-h="${h}" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="${foc?"var(--accent)":"var(--ink)"}" fill-opacity="${foc?.9:o}"${sel?' stroke="var(--ink)" stroke-width="2"':foc?' stroke="var(--accent)"':""}/>`;
+   else s+=`<rect class="hit" data-d="${d}" data-h="${h}" x="${x}" y="${y}" width="${cw}" height="${ch}" fill="transparent"${sel?' stroke="var(--ink)" stroke-width="2"':""}/>`;
+   if(Math.round(v/60)>=1)s+=`<text x="${x+cw/2}" y="${y+ch/2+4}" text-anchor="middle" style="fill:${foc||o>.45?"var(--paper)":"var(--ink)"};font-size:10px;pointer-events:none">${Math.round(v/60)}</text>`})});
+ const ly=T+7*(ch+gap)+12;
+ s+=`<text x="${L}" y="${ly+9}">${t("less")}</text>`;for(let i=0;i<8;i++)s+=`<rect x="${L+36+i*18}" y="${ly}" width="16" height="10" rx="2" fill="var(--ink)" fill-opacity="${.08+i*.1}"/>`;
+ s+=`<text x="${L+36+8*18+4}" y="${ly+9}">${t("more")}</text>`;
+ $("chart").innerHTML=s;$("chart").classList.remove("nohit");$("legend").innerHTML="";
+ cur={kind:"heat",m,cnt,avg,sum,lab:i=>WD[i/24|0]+" "+String(i%24).padStart(2,"0")+":00 · "+t(sum?"total":"avgDay")}}
+
+// ---- chart: date x hour heatmap (one row per day) ----
+function drawCal(rowsIn){
+ const m=new Map();rowsIn.forEach(r=>{const k=r[1]+"|"+r[2];m.set(k,(m.get(k)||0)+r[4])});
+ const mx=Math.max(1,...m.values());let pk=null;m.forEach((v,k)=>{if(pk===null||v>m.get(pk))pk=k});
+ const W=960,L=84,T=22,gap=2,cw=(W-L-8)/24-gap,ch=20,H=T+DAYS_ALL.length*(ch+gap)+34;VB={w:W,h:H};
+ let s="";
+ for(let h=0;h<24;h+=3)s+=`<text x="${L+h*(cw+gap)+cw/2}" y="${T-8}" text-anchor="middle">${h}</text>`;
+ DAYS_ALL.forEach((day,i)=>{
+  const y=T+i*(ch+gap);
+  s+=`<text x="${L-8}" y="${y+ch/2+4}" text-anchor="end">${mmdd(day)} ${WD[dow(day)]}</text>`;
+  for(let h=0;h<24;h++){
+   const k=day+"|"+h,v=m.get(k)||0,x=L+h*(cw+gap),o=v?Math.max(.08,v/mx*.8):0,foc=k==pk&&v>0,sel=S.pick===i*24+h;
+   const ring=sel?' stroke="var(--ink)" stroke-width="2"':foc?' stroke="var(--accent)"':"";
+   s+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="var(--tint)"/>`+
+    `<rect class="hit" data-day="${day}" data-h="${h}" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="${v?(foc?"var(--accent)":"var(--ink)"):"transparent"}" fill-opacity="${foc?.9:o}"${ring}/>`;
+   if(Math.round(v/60)>=1)s+=`<text x="${x+cw/2}" y="${y+ch/2+4}" text-anchor="middle" style="fill:${foc||o>.45?"var(--paper)":"var(--ink)"};font-size:10px;pointer-events:none">${Math.round(v/60)}</text>`}});
+ const ly=T+DAYS_ALL.length*(ch+gap)+12;
+ s+=`<text x="${L}" y="${ly+9}">${t("less")}</text>`;for(let i=0;i<8;i++)s+=`<rect x="${L+36+i*18}" y="${ly}" width="16" height="10" rx="2" fill="var(--ink)" fill-opacity="${.08+i*.1}"/>`;
+ s+=`<text x="${L+36+8*18+4}" y="${ly+9}">${t("more")}</text>`;
+ $("chart").innerHTML=s;$("chart").classList.remove("nohit");$("legend").innerHTML="";
+ cur={kind:"cal",m,lab:i=>{const d=DAYS_ALL[i/24|0];return d+" ("+WD[dow(d)]+") "+String(i%24).padStart(2,"0")+":00"}}}
+
+// ---- chart: timeline (one bar per day, each session at its real time) ----
+const sesOf=()=>(D.sessions||[]).map(x=>[x[0],x[1],x[2],x[4],x[3]-x[2],x[3]]); // device, day, first, app, seconds, last
+let SES=sesOf();
+const clock=s=>String(s/3600|0).padStart(2,"0")+":"+String(s%3600/60|0).padStart(2,"0");
+const span=s=>s<60?s+"s":fmt(s);
+function drawTime(days,rk){
+ const set=new Set(days),lanes=S.dev<0&&D.devices.length>1?D.devices.length:1;
+ const list=SES.filter(x=>set.has(x[1])&&(S.dev<0||x[0]==S.dev)&&(S.sys||D.appCat[x[3]]!=SYS)&&(S.cat===null||D.appCat[x[3]]==S.cat)&&(!S.qm||S.qm[x[3]]));
+ const W=960,L=84,R=8,T=22,B=30,gap=4,pw=W-L-R,n=days.length;
+ const ch=n==1?96:n<=7?(300-T-B)/7-gap:18, H=n<=7?300:T+n*(ch+gap)+B;VB={w:W,h:H};
+ const X=sec=>L+sec/86400*pw, ln=(ch-(lanes-1)*1)/lanes;
+ let s="";
+ for(let h=0;h<=24;h+=3){const x=X(h*3600);s+=`<line x1="${x}" x2="${x}" y1="${T-4}" y2="${T+n*(ch+gap)-gap}" stroke="var(--grid)"/>`+(h<24?`<text x="${x}" y="${T-8}" text-anchor="middle">${h}</text>`:"")}
+ days.forEach((day,i)=>{const y=T+i*(ch+gap);
+  s+=`<text x="${L-8}" y="${y+ch/2+4}" text-anchor="end">${mmdd(day)} ${WD[dow(day)]}</text><rect x="${L}" y="${y}" width="${pw}" height="${ch}" rx="3" fill="var(--tint)"/>`});
+ const at=new Map(days.map((d,i)=>[d,i]));
+ list.forEach((x,j)=>{const y=T+at.get(x[1])*(ch+gap)+(lanes>1?x[0]*(ln+1):0),w=Math.max((x[5]-x[2])/86400*pw,1);
+  s+=`<rect class="seg" data-k="${keyOf(x)}" data-j="${j}" x="${X(x[2])}" y="${y}" width="${w}" height="${ln}" fill="${rk.colorOf(keyOf(x))}"/>`});
+ $("chart").innerHTML=s;$("chart").classList.add("nohit");$("legend").innerHTML="";
+ cur={kind:"time",list}}
+
+// ---- KPI tiles ----
+function drawKpis(rowsIn,days){
+ const tot=rowsIn.reduce((a,r)=>a+r[4],0), at=new Map(), ct=new Map(), hh=new Float64Array(24);
+ rowsIn.forEach(r=>{at.set(r[3],(at.get(r[3])||0)+r[4]);const c=D.appCat[r[3]];ct.set(c,(ct.get(c)||0)+r[4]);hh[r[2]]+=r[4]});
+ const top=m=>[...m].sort((a,b)=>b[1]-a[1])[0], ta=top(at), tc=top(ct), ph=hh.indexOf(Math.max(...hh));
+ const nd=days.filter(d=>d>=FIRST&&d<=LAST).length;
+ $("kscope").textContent=S.view=="heat"||S.span=="all"?t("allData",nd):S.span=="day"?t("day")+" · "+S.end+" ("+WD[dow(S.end)]+")":t("week")+" · "+days[0]+" – "+days[days.length-1];
+ const k=(a,b,c,sm)=>`<div class="kpi"><div class="k">${a}</div><div class="v${sm?" s":""}" title="${esc(b)}">${esc(b)}</div><div class="d">${esc(c)}</div></div>`;
+ $("kpis").innerHTML=
+  k(t("kTotal"),tot?hrs(tot):"—",nd>1&&tot?t("dailyAvg",hrs(tot/nd)):(tot?"":t("noData")))+
+  k(t("topApp"),ta?D.names[ta[0]]:"—",ta?hrs(ta[1])+" · "+D.cats[D.appCat[ta[0]]]:"",true)+
+  k(t("topCat"),tc?D.cats[tc[0]]:"—",tc?hrs(tc[1])+" · "+t("share",Math.round(100*tc[1]/tot)):"",true)+
+  k(t("peak"),tot?String(ph).padStart(2,"0")+":00–"+String((ph+1)%24).padStart(2,"0")+":00":"—",tot?(nd>1?t("peakAvg",fmt(hh[ph]/nd)):t("sumOf",hrs(hh[ph]))):"",true)}
+
+// ---- ranked list ----
+function drawList(pr,rk,lab){
+ const rows=rk.order, mx=rows.length?rows[0][1]:1;
+ const scope=[S.view,S.span,S.end,S.pick,S.by,S.dev,S.sys,S.cat,S.qk].join("|");
+ if(scope!=drawList.last){S.limit=100;drawList.last=scope}
+ $("lt").textContent=t("top")+(lab?" · "+lab:"");
+ $("list").classList.toggle("drill",S.by!="app");
+ const cc=stableCols("cat");
+ const row=([k,v])=>{const col=rk.colorOf(k);
+  const bc=cc.get(D.appCat[k])||GRAY;
+  const badge=S.by=="app"?`<span class="cat" data-c="${D.appCat[k]}" style="background:${bc==GRAY?"var(--tint)":bc+"26"}" title="${t("onlyCat")}">${esc(D.cats[D.appCat[k]])}</span>`:"";
+  return `<div class="row" data-k="${k}"><span class="dot" style="background:${col}"></span><div class="name" title="${esc(S.by=="app"?D.apps[k]:nameOf(k))}">${esc(nameOf(k))}${S.by=="app"&&D.names[k]!=D.apps[k]?`<span class="id">${esc(D.apps[k])}</span>`:""}<div class="meter" style="width:${100*v/mx}%;background:${col}"></div></div>${badge}<span class="t">${fmt(v)}</span></div>`};
+ $("list").innerHTML=rows.slice(0,S.limit).map(row).join("")+(rows.length>S.limit?`<div class="row more">${t("showMore",rows.length-S.limit)}</div>`:"")||`<div class="sub">${t("noData")}</div>`}
+
+// ---- render ----
+function sync(){
+ document.querySelectorAll(".seg").forEach(g=>[...g.children].forEach(b=>b.classList.toggle("on",S[g.dataset.k]==b.dataset.v)));
+ const v=S.view;
+ $("g-hm").classList.toggle("hide",v!="heat");
+ document.querySelector('[data-k="span"] [data-v="all"]').disabled=v=="time";
+ $("g-span").classList.toggle("hide",v=="heat");
+ $("g-lay").classList.toggle("hide",!(v=="bar"&&S.dev<0&&S.by!="dev"));
+ $("g-grain").classList.toggle("hide",!(v=="line"&&S.span!="day"));
+ $("nav").classList.toggle("vh",v=="heat"||S.span=="all");
+ $("chip").classList.toggle("hide",S.cat===null);$("chip").textContent=S.cat===null?"":t("chip",D.cats[S.cat]);
+ $("dev").value=String(S.dev)}
+function render(){
+ fadeKey=null;fade.textContent="";
+ if(S.end<FIRST)S.end=FIRST;if(S.end>MAXEND)S.end=MAXEND;
+ const days=scopeDays(), set=new Set(days);
+ const rowsIn=S.span=="all"||S.view=="heat"?filtered():filtered().filter(r=>set.has(r[1]));
+ const nSlots=S.span=="day"?24:days.length;
+ const heat=S.view=="heat",cal=heat&&S.hm=="cal";
+ if(S.view=="line"||S.view=="time"||S.pick>=(cal?DAYS_ALL.length*24:heat?168:nSlots))S.pick=null;
+ const slotOf=r=>cal?DAYS_ALL.indexOf(r[1])*24+r[2]:heat?dow(r[1])*24+r[2]:S.span=="day"?r[2]:days.indexOf(r[1]);
+ let pr=S.pick===null?rowsIn:rowsIn.filter(r=>slotOf(r)===S.pick);
+ if(heat&&!cal&&S.hm!="sum"&&S.pick!==null){const n=days.filter(d=>dow(d)==(S.pick/24|0)).length||1;pr=pr.map(r=>[r[0],r[1],r[2],r[3],r[4]/n])}
+ const rk=rank(S.view=="line"||S.pick===null&&heat?rowsIn:pr);
+ sync();
+ $("eb").textContent="SCREEN TIME REPORT · "+FIRST+" → "+LAST;
+ $("meta").textContent=t("meta",D.devices.length,DAYS_ALL.length);
+ $("range").textContent=S.span=="day"?S.end+" ("+WD[dow(S.end)]+")":days[0]+" – "+days[days.length-1];
+ $("prev").disabled=days[0]<=FIRST;$("next").disabled=days[days.length-1]>=MAXEND;
+ drawKpis(rowsIn,days);
+ if(S.view=="bar")drawBar(rowsIn,days,rk);else if(S.view=="line")drawLine(rowsIn,days,rk);else if(S.view=="time")drawTime(days,rk);else if(cal)drawCal(rowsIn);else drawHeat(rowsIn,days);
+ $("chart").setAttribute("viewBox",`0 0 ${VB.w} ${VB.h}`);
+ const lab=S.pick!==null?cur.lab(S.pick):"";
+ drawList(pr,rk,lab)}
+
+// ---- events ----
+const fillDev=()=>{$("dev").innerHTML='<option value="-1">'+t("allDev")+'</option>'+D.devices.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join("");$("dev").value=String(S.dev)};
+fillDev();
+document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{
+ const v=e.target.dataset.v;if(!v)return;const k=g.dataset.k;S[k]=v;S.pick=null;S.focus=null;
+ if(k=="view"&&v=="time"&&S.span=="all"){S.span="week";S.grain="hour"}
+ if(k=="span")S.grain=v=="all"?"day":"hour";
+ render();
+ if(k=="view"||k=="hm"){const c=$("chart");c.classList.remove("in");void c.getBoundingClientRect();c.classList.add("in")}});
+$("dev").onchange=e=>{S.dev=+e.target.value;S.pick=null;render()};
+$("sys").onchange=e=>{S.sys=e.target.checked;S.pick=null;render()};
+const mapOf=(keys,shown)=>{const m={};keys.forEach((k,i)=>{if(shown[i]!=k)m[k]=shown[i]});return m};
+const TABS={
+ app:{keys:()=>D.apps,get ph(){return ORIG},store:NK,file:"app-names.json",slot:3,
+  val:i=>D.names[i]==D.apps[i]?"":D.names[i],exp:()=>mapOf(D.apps,D.names)},
+ dev:{keys:()=>D.deviceKeys,get ph(){return DORIG},store:DK,file:"device-names.json",slot:0,
+  val:i=>D.devices[i]==D.deviceKeys[i]?"":D.devices[i],exp:()=>mapOf(D.deviceKeys,D.devices)},
+ cat:{keys:()=>D.apps,get ph(){return CPH},store:CK,file:"categories.json",slot:3,
+  val:i=>edits.cat[D.apps[i]]||"",
+  exp:()=>{const m={};D.apps.forEach((a,i)=>{const c=D.cats[D.appCat[i]];if(c!="Other")m[a]=c});
+   new Set([...Object.keys(D.extra.cat||{}),...Object.keys(edits.cat)]).forEach(k=>{if(k.startsWith("#color:"))m[k]=prefOf(k)});return m}}};
+let tab="app";
+let dirty=false;
+const saveEdits=(t=tab)=>{if(!LIVE)try{localStorage.setItem(TABS[t].store,JSON.stringify(edits[t]))}catch(e){}
+ _sc={};applyNames();fillDev();_fk=null;if(S.qm)$("q").oninput({target:$("q")});else render()};
+const filterEd=()=>{const ws=$("eq").value.split(",").map(w=>norm(w)).filter(Boolean);
+ const rows=[...document.querySelectorAll("#edl .er")];
+ rows.forEach(el=>{if(el.classList.contains("gh"))return;const i=el.querySelector("input:not([type=color])"),t=norm(el.querySelector("code").textContent+i.value+i.placeholder);el.hidden=!!ws.length&&!ws.some(w=>fuzzy(t,w))});
+ rows.filter(h=>h.classList.contains("gh")).forEach(h=>{h.hidden=!!ws.length&&!rows.some(r=>r!=h&&r.dataset.g==h.dataset.g&&!r.hidden)})}; // a header stays while one of its apps matches
+const ckey=i=>colorKey(tab,tab=="cat"?D.cats[D.appCat[i]]:tab=="dev"?D.deviceKeys[i]:D.apps[i]);
+const effCol=i=>stableCols(tab).get(tab=="cat"?D.appCat[i]:i)||GRAY;
+const syncPickers=()=>document.querySelectorAll("#edl [data-c]").forEach(el=>{const i=+el.dataset.c;el.value=effCol(i)});
+const openTab=t=>{tab=t;const T=TABS[t],keys=T.keys(),use=keys.map(()=>0);D.rows.forEach(r=>use[r[T.slot]]+=r[4]);
+ document.querySelectorAll(".edt button").forEach(b=>{b.classList.toggle("on",b.dataset.t==t);b.setAttribute("aria-selected",b.dataset.t==t)});
+ $("cl").innerHTML=t=="cat"?D.cats.map(c=>`<option value="${esc(c)}">`).join(""):"";
+ const cu=D.cats.map(()=>0);if(t=="cat")use.forEach((v,i)=>cu[D.appCat[i]]+=v); // the Category tab groups apps by category, biggest category first
+ const ord=keys.map((a,i)=>i).sort((x,y)=>t=="cat"&&D.appCat[x]!=D.appCat[y]?cu[D.appCat[y]]-cu[D.appCat[x]]||D.appCat[x]-D.appCat[y]:use[y]-use[x]),seen=new Set();
+ const color=(i,title)=>`<input type="color" data-c="${i}" value="${effCol(i)}" aria-label="Color"${title?` title="${esc(title)}"`:""}>`;
+ let html="",prev=-1;
+ ord.forEach(i=>{const c=D.appCat[i];
+  if(t=="cat"&&c!=prev){prev=c;html+=`<div class="er gh" data-g="${c}">${color(i)}<b title="${esc(D.cats[c])}">${esc(D.cats[c])}</b></div>`} // one header per category holds its color
+  html+=`<div class="er" data-g="${c}"><code title="${esc(keys[i])}">${esc(keys[i])}</code>${t=="cat"?"<span></span>":color(i)}<input data-i="${i}"${t=="cat"?' list="cl"':""} value="${esc(T.val(i))}" placeholder="${esc(T.ph[i])}" title="${esc(T.val(i))}"></div>`});
+ $("edl").className=t=="cat"?"cg":"";
+ $("edl").innerHTML=html;filterEd()};
+$("eq").oninput=filterEd;
+$("edx").onclick=()=>$("ed").close();
+{const outside=e=>{const r=$("ed").getBoundingClientRect();return e.target==$("ed")&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+ let down=false; // close only when the press and the release are both on the backdrop
+ $("ed").onmousedown=e=>{down=outside(e)};
+ $("ed").onclick=e=>{if(down&&outside(e))$("ed").close();down=false}}
+$("edit").onclick=()=>{openTab(tab);$("ed").showModal();$("ed").focus()};
+document.querySelector(".edt").onclick=e=>{if(e.target.dataset.t)openTab(e.target.dataset.t)};
+const put=(t,key,value)=>{if(!LIVE)return;dirty=true;$("edmsg").textContent="";
+ fetch("/map",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tab:t,key,value})})
+  .then(r=>{if(!r.ok)throw 0}).catch(()=>{$("edmsg").textContent="Could not save"})};
+const commit=e=>{const key=TABS[tab].keys()[+e.target.dataset.i],v=e.target.value.trim();
+ if(v||LIVE)edits[tab][key]=v;else delete edits[tab][key];saveEdits();put(tab,key,v)};
+// Colors are stored in categories.json under "#color:<app id or category>"
+const setColor=(i,v)=>{const key=ckey(i);
+ if(v||LIVE)edits.cat[key]=v;else delete edits.cat[key];saveEdits("cat");put("cat",key,v);syncPickers()};
+// Static file: save on every key. Served: save when the field loses focus.
+$("edl").oninput=e=>{if(e.target.dataset.i){e.target.title=e.target.value;if(tab!="cat"&&!LIVE)commit(e)}};
+$("edl").onchange=e=>{if(e.target.dataset.c)setColor(+e.target.dataset.c,e.target.value);else if(e.target.dataset.i&&(tab=="cat"||LIVE))commit(e)};
+// Reset needs a 1 s press and hold, so one click cannot erase the edits
+{const b=$("rs");let tm=0;
+ const stop=()=>{clearTimeout(tm);tm=0;b.classList.remove("hold")};
+ const start=()=>{if(tm)return;b.classList.add("hold");tm=setTimeout(()=>{stop();edits[tab]={};saveEdits();openTab(tab)},1000)};
+ const release=()=>{if(tm){b.classList.add("tip");setTimeout(()=>b.classList.remove("tip"),1800)}stop()}; // early release: show the hint
+ b.onpointerdown=e=>{if(e.button==0)start()};
+ b.onpointerup=release;b.onpointerleave=b.onpointercancel=b.onblur=stop;
+ b.onkeydown=e=>{if((e.key==" "||e.key=="Enter")&&!e.repeat){e.preventDefault();start()}};
+ b.onkeyup=release}
+$("ex").onclick=()=>{const T=TABS[tab];download(T.file,JSON.stringify({...D.extra[tab],...T.exp()},null,1),"application/json")};
+// ---- Copy prompt: a text summary of the filtered data, to paste into an AI chat ----
+function buildPrompt(){
+ const rows=filtered();if(!rows.length)return null;
+ const h=s=>(s/3600).toFixed(1), mn=s=>Math.round(s/60), pc=(v,T)=>Math.round(v/T*100)+"%";
+ const tb=(hd,body)=>"| "+hd.join(" | ")+" |\n|"+hd.map(()=>"---").join("|")+"|\n"+body.map(r=>"| "+r.join(" | ")+" |").join("\n");
+ const add=(m,k,v)=>m.set(k,(m.get(k)||0)+v), arr=(m,k,n)=>m.get(k)||(m.set(k,new Float64Array(n)),m.get(k));
+ const desc=m=>[...m].sort((a,b)=>b[1]-a[1]);
+ const tot=new Map(),dayT=new Map(),catT=new Map(),devT=new Map(),night=new Map(),appDays=new Map(),dayApp=new Map(),appHr=new Map(),appDev=new Map(),catWd=new Map();
+ const hr=new Float64Array(24),blk=new Float64Array(8);let T=0,nightT=0;
+ rows.forEach(([dv,day,hh,a,s])=>{
+  const w=dow(day),c=D.appCat[a];T+=s;
+  add(tot,a,s);add(dayT,day,s);add(catT,c,s);add(devT,dv,s);hr[hh]+=s;blk[(w>=5?4:0)+(hh/6|0)]+=s;
+  (appDays.get(a)||appDays.set(a,new Set()).get(a)).add(day);
+  add(dayApp.get(day)||dayApp.set(day,new Map()).get(day),a,s);arr(appHr,a,24)[hh]+=s;add(appDev.get(a)||appDev.set(a,new Map()).get(a),dv,s);arr(catWd,c,7)[w]+=s;
+  if(hh<5){nightT+=s;add(night,a,s)}});
+ const days=[...dayT.keys()].sort(), nd=days.length, wdays=days.filter(d=>dow(d)<5).length, wend=nd-wdays;
+ const wd=new Float64Array(7);days.forEach(d=>wd[dow(d)]+=dayT.get(d));
+ const top=desc(tot), top10=top.slice(0,10).map(x=>x[0]), nm=a=>D.names[a];
+ const out=[`You are a digital-habits analyst. Below is my Screen Time summary (this Mac and my synced devices).
+Notes on the data:
+- Time is in hours unless a column says minutes. Dates and hours use my local time zone.
+- Only foreground use is recorded. Background use is not.
+- iPhone and iPad data is as new as their last sync. The last day may be incomplete.
+- The lock screen and similar system items are ${S.sys?"included":"excluded"}.
+
+Please answer:
+1. Which patterns do you see in my habits (time of day, weekday, device)?
+2. Which apps take the most time? Which look like unconscious use?
+3. Is my use between 00:00 and 05:00 worth attention?
+4. Give me three specific actions I can take.
+5. Which apps show many short, repeated opens (checking habits)?
+6. How do weekdays differ from weekends?
+7. Is there a rising or falling trend in recent weeks?
+Give the conclusion first, then the evidence. Quote the numbers below. Reply in English. (Change this line to use another language.)`];
+ const flt=[S.dev>=0&&"device: "+D.devices[S.dev],S.cat!==null&&"category: "+D.cats[S.cat],S.qk&&"search: "+S.qk].filter(Boolean);
+ out.push(`## Overview\n- Range: ${days[0]} to ${days[nd-1]} (${nd} days with data)\n- Total: ${h(T)} h, daily average ${h(T/nd)} h\n- Between 00:00 and 05:00: ${h(nightT)} h (${pc(nightT,T)})`+(flt.length?`\n- Filters: ${flt.join("; ")}`:""));
+ out.push("## Devices\n"+tb(["Device","Hours","Share"],desc(devT).map(([k,v])=>[D.devices[k],h(v),pc(v,T)])));
+ out.push("## Categories\n"+tb(["Category","Hours","Share"],desc(catT).map(([k,v])=>[D.cats[k],h(v),pc(v,T)])));
+ const rest=top.slice(15).reduce((a,x)=>a+x[1],0);
+ out.push("## Top 15 apps\n"+tb(["App","Hours","Share","Days used"],[...top.slice(0,15).map(([a,v])=>[nm(a),h(v),pc(v,T),appDays.get(a).size]),...(top.length>15?[[`Other (${top.length-15})`,h(rest),pc(rest,T),"-"]]:[])]));
+ out.push("## Daily total (hours)\n"+days.map(d=>mmdd(d)+": "+h(dayT.get(d))).join(", "));
+ out.push("## Hour of day (00 to 23, total hours)\n"+Array.from(hr,h).join(", "));
+ out.push("## Weekday (Mon to Sun, total hours)\n"+Array.from(wd,h).join(", "));
+ const md=days.slice(-31);
+ out.push("## Daily by top 10 apps (minutes)\n"+tb(["Date",...top10.map(nm),"Other"],md.map(d=>{const m=dayApp.get(d),v=top10.map(a=>m.get(a)||0);return[mmdd(d),...v.map(mn),mn(dayT.get(d)-v.reduce((a,b)=>a+b,0))]})));
+ out.push("## Hour of day for the top 8 apps (00 to 23, minutes)\n"+top10.slice(0,8).map(a=>`- ${nm(a)}: ${Array.from(appHr.get(a),x=>mn(x)).join(", ")}`).join("\n"));
+ out.push("## Time block by weekday or weekend (total hours, average per day)\n"+tb(["Block","Weekdays","Weekends"],["00-06","06-12","12-18","18-24"].map((b,i)=>[b,`${h(blk[i])} (${h(blk[i]/Math.max(wdays,1))}/day)`,`${h(blk[4+i])} (${h(blk[4+i]/Math.max(wend,1))}/day)`]))+`\n(${wdays} weekdays, ${wend} weekend days)`);
+ const wk=new Map(),wkN=new Map();
+ days.forEach(d=>add(wk,toStr(toMs(d)-dow(d)*DAY),dayT.get(d)));
+ DAYS_ALL.forEach(d=>add(wkN,toStr(toMs(d)-dow(d)*DAY),1));
+ out.push("## Weekly total (weeks start on Monday, hours)\n"+[...wk].sort().map(([k,v])=>`${mmdd(k)}: ${h(v)}${wkN.get(k)<7?` (partial, ${wkN.get(k)} day${wkN.get(k)>1?"s":""})`:""}`).join(", "));
+ out.push("## Device split of the top 8 apps\n"+top10.slice(0,8).map(a=>{const m=appDev.get(a),s=[...m.values()].reduce((x,y)=>x+y,0);return`- ${nm(a)}: ${desc(m).map(([k,v])=>`${D.devices[k]} ${pc(v,s)}`).join(", ")}`}).join("\n"));
+ if(night.size)out.push("## Apps used most between 00:00 and 05:00 (minutes)\n"+desc(night).slice(0,6).map(([a,v])=>`${nm(a)} ${mn(v)}`).join(", "));
+ out.push("## Top 5 categories by weekday (Mon to Sun, hours)\n"+desc(catT).slice(0,5).map(([c])=>`- ${D.cats[c]}: ${Array.from(catWd.get(c),h).join(", ")}`).join("\n"));
+ // SES: merged foreground spans [device, day, first, app, seconds, last], sorted by device, day, start
+ const ok=x=>(S.dev<0||x[0]==S.dev)&&(S.sys||D.appCat[x[3]]!=SYS)&&(S.cat===null||D.appCat[x[3]]==S.cat)&&(!S.qm||S.qm[x[3]]);
+ const ss=SES.filter(ok);
+ if(ss.length){
+  const sec=ss.map(x=>x[4]).sort((a,b)=>a-b), per=new Map();
+  ss.forEach(x=>(per.get(x[3])||per.set(x[3],[]).get(x[3])).push(x[4]));
+  const lines=[`- Sessions: ${ss.length} (${Math.round(ss.length/nd)} per day)`,`- Median length: ${sec[sec.length>>1]} s`,`- Shorter than 1 minute: ${pc(sec.filter(x=>x<60).length,ss.length)}`,`- Longer than 30 minutes: ${sec.filter(x=>x>=1800).length}`];
+  const opens=[...per].map(([a,v])=>[a,v.length,v.slice().sort((x,y)=>x-y)[v.length>>1]]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  out.push("## Sessions\n"+lines.join("\n")+"\n\nMost opened apps:\n"+tb(["App","Sessions","Median seconds"],opens.map(([a,n,m])=>[nm(a),n,m])));
+  const longest=ss.slice().sort((a,b)=>b[4]-a[4]).slice(0,5);
+  out.push("Longest sessions:\n"+tb(["App","Start","Minutes"],longest.map(x=>[nm(x[3]),mmdd(x[1])+" "+clock(x[2]),mn(x[4])])))}
+ return out.join("\n\n")}
+$("cp").onclick=async()=>{
+ const txt=buildPrompt();if(!txt)return;
+ try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.body.appendChild(document.createElement("textarea"));a.value=txt;a.select();document.execCommand("copy");a.remove()}
+ const b=$("cp"),old=b.lastChild.textContent;b.style.minWidth=b.offsetWidth+"px"; // keep the width, so the buttons do not shift
+ b.lastChild.textContent=t("copied");setTimeout(()=>{b.lastChild.textContent=old},1500);
+ // the tooltip tells the next step for a few seconds
+ const tip0=b.dataset.t0||(b.dataset.t0=b.dataset.tip); // keep the first text, if the user clicks twice
+ b.dataset.tip="Copied. Open an AI chat, paste with Cmd+V (Ctrl+V on Windows), and send.";b.classList.add("on");clearTimeout(b.t);
+ b.t=setTimeout(()=>{b.classList.remove("on");b.dataset.tip=tip0},5000)};
+$("csv").onclick=()=>{
+ const q=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v;
+ const rows=filtered().slice().sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2]);
+ const lines=["date,hour,device,app,name,category,seconds",...rows.map(r=>[r[1],r[2],D.devices[r[0]],D.apps[r[3]],D.names[r[3]],D.cats[D.appCat[r[3]]],r[4]].map(q).join(","))];
+ // Same name format as the script CSV: screentime_<download date>_<first day>-<last day>.csv
+ const md=s=>s.slice(5).replace("-","");
+ const span=rows.length?`_${md(rows[0][1])}-${md(rows[rows.length-1][1])}`:"";
+ download(`screentime_${TODAY.replace(/-/g,"")}${span}.csv`,"\ufeff"+lines.join("\n"),"text/csv")};
+$("chip").onclick=()=>{S.cat=null;S.pick=null;render()};
+$("q").oninput=e=>{
+ const qs=e.target.value.toLowerCase().split(",").map(w=>w.trim()).filter(Boolean);S.qk=qs.join(",");
+ S.qm=qs.length?D.apps.map((a,i)=>{const t=norm(a+D.names[i]+D.cats[D.appCat[i]]);return qs.some(w=>fuzzy(t,norm(w)))}):null;S.pick=null;render()};
+const shift=k=>{S.end=toStr(toMs(S.end)+k*(S.span=="day"?1:7)*DAY);S.pick=null;render()};
+$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+// Left and right arrow keys step the range, like the two buttons.
+document.addEventListener("keydown",e=>{
+ if(e.key!="ArrowLeft"&&e.key!="ArrowRight"||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ if($("ed").open||e.target.closest("input,select,textarea"))return;
+ const b=$(e.key=="ArrowLeft"?"prev":"next");
+ if(b.disabled||$("nav").classList.contains("vh"))return;
+ e.preventDefault();b.click()});
+let fadeKey=null;
+const fade=document.head.appendChild(document.createElement("style"));
+const fadeTo=k=>{
+ if(k===fadeKey)return;fadeKey=k;
+ if(cur&&cur.kind=="line"){const j=cur.lines.findIndex(l=>l.k===k);hlLine(k===null||j<0?null:j);return}
+ fade.textContent=k===null?"":`#chart [data-k]:not([data-k="${k}"]){opacity:.12}`};
+$("list").onmouseover=e=>{const r=e.target.closest(".row");fadeTo(r?+r.dataset.k:null)};
+$("list").onmouseleave=()=>fadeTo(null);
+$("list").onclick=e=>{
+ const c=e.target.closest(".cat"), r=e.target.closest(".row");
+ if(c){S.cat=+c.dataset.c;S.pick=null;render();return}
+ if(e.target.closest(".more")){S.limit+=100;render();return}
+ if(r&&S.by!="app"){const k=+r.dataset.k;if(S.by=="cat")S.cat=k;else S.dev=k;S.by="app";S.pick=null;render()}};
+$("chart").onclick=e=>{
+ const t=e.target.dataset||{};
+ const i=S.view=="heat"&&t.day!==undefined?DAYS_ALL.indexOf(t.day)*24+ +t.h:S.view=="heat"&&t.d!==undefined?+t.d*24+ +t.h:S.view=="bar"&&t.i!==undefined?+t.i:null;
+ if(i===null)return;
+ S.pick=S.pick===i?null:i;render()};
+$("chart").onmousemove=e=>{
+ if(!cur){return}
+ if(cur.kind=="bar"){
+  const i=e.target.dataset&&e.target.dataset.i,si=e.target.dataset&&e.target.dataset.s;
+  if(i===undefined||!cur.sums[si][i]){hideTip();return}
+  const m=cur.bars[si][i], ks=[...m.keys()].sort((a,b)=>m.get(b)-m.get(a)), dv=cur.ser[si];
+  showTip(`<b>${cur.lab(+i)}${dv>=0?" · "+esc(D.devices[dv]):""}</b><span class="sub">${t("total")} ${fmt(cur.sums[si][i])}</span>`+ks.slice(0,8).map(k=>trow(k<0?GRAY:cur.rk.colorOf(k),k<0?t("other"):nameOf(k),fmt(m.get(k)))).join("")+(ks.length>8?trow(GRAY,t("others",ks.length-8),fmt(ks.slice(8).reduce((t,k)=>t+m.get(k),0))):""),e)}
+ else if(cur.kind=="line"){
+  const [mx,my]=pt(e);let i=Math.round((mx-cur.L)/cur.pw*(cur.n-1));
+  if(i<0||i>=cur.n||mx<cur.L-4||mx>cur.L+cur.pw+4){hideTip();hlLine(null);$("gl").classList.add("hide");$("gd").classList.add("hide");return}
+  let bj=0,bd=1e9;cur.lines.forEach((l,j)=>{const d=Math.abs(cur.Y(l.v[i])-my);if(d<bd){bd=d;bj=j}});
+  hlLine(bj);const gl=$("gl"),gd=$("gd"),x=cur.X(i);
+  gl.setAttribute("x1",x);gl.setAttribute("x2",x);gl.classList.remove("hide");
+  gd.setAttribute("cx",x);gd.setAttribute("cy",cur.Y(cur.lines[bj].v[i]));gd.setAttribute("fill",cur.lines[bj].color);gd.classList.remove("hide");
+  const ls=cur.lines.map((l,j)=>[l,j]).filter(([l])=>l.v[i]>0).sort((a,b)=>b[0].v[i]-a[0].v[i]);
+  showTip(`<b>${cur.lab(i)}</b>`+(ls.length?ls.map(([l,j])=>trow(l.color,l.name,fmt(l.v[i]),j==bj)).join(""):`<span class="sub">${t("noUse")}</span>`),e)}
+ else if(cur.kind=="time"){
+  const j=e.target.dataset&&e.target.dataset.j;
+  if(j===undefined){hideTip();return}
+  const x=cur.list[j];
+  showTip(`<b>${esc(D.names[x[3]])} · ${esc(D.devices[x[0]])}</b><span class="sub">${x[1]} · ${clock(x[2])} – ${clock(x[5])} · ${span(x[4])}</span>`,e)}
+ else if(cur.kind=="cal"){
+  const day=e.target.dataset&&e.target.dataset.day,h=e.target.dataset&&e.target.dataset.h;
+  if(!day){hideTip();return}
+  const v=cur.m.get(day+"|"+h)||0;
+  showTip(`<b>${day} (${WD[dow(day)]}) ${String(h).padStart(2,"0")}:00 – ${String((+h+1)%24).padStart(2,"0")}:00</b><span class="sub">${v?t("total")+" "+fmt(v):t("noUse")}</span>`,e)}
+ else{
+  const d=e.target.dataset&&e.target.dataset.d,h=e.target.dataset&&e.target.dataset.h;
+  if(d===undefined){hideTip();return}
+  const v=cur.avg[d][h], head=`<b>${WD[d]} ${String(h).padStart(2,"0")}:00 – ${String((+h+1)%24).padStart(2,"0")}:00</b>`;
+  showTip(cur.sum
+   ?head+`<span class="sub">${t("total")} ${fmt(cur.m[d][h])}</span><div class="r"><span>${t("avg")}</span><em>${fmt(v)} ${t("perDay")}</em></div>`
+   :head+`<span class="sub">${t("avg")} ${fmt(v)} ${t("perDay")}</span><div class="r"><span>${t("sum")}</span><em>${fmt(cur.m[d][h])}</em></div>`,e)}};
+$("chart").onmouseleave=()=>{hideTip();if(cur&&cur.kind=="line"){hlLine(null);$("gl").classList.add("hide");$("gd").classList.add("hide")}};
+$("legend").onmouseover=e=>{const b=e.target.closest(".lg");if(b)hlLine(+b.dataset.j)};
+$("legend").onmouseleave=()=>hlLine(null);
+$("legend").onclick=e=>{const b=e.target.closest(".lg");if(!b||!cur)return;const k=cur.lines[+b.dataset.j].k;S.focus=S.focus===k?null:k;render()};
+render();
+// Load the report again from the server and swap the data. The view, the filters and the scroll stay as they are.
+async function refreshData(){
+ const html=await(await fetch("/",{cache:"no-store"})).text();
+ const m=/let D=(.*?);\nconst \$=/s.exec(html);if(!m)throw new Error("no data");
+ D=JSON.parse(m[1]);ORIG=D.names.slice();DORIG=D.devices.slice();CORIG=D.cats.slice();CAPP=D.appCat.slice();CPH=D.apps.map((a,i)=>CORIG[CAPP[i]]);
+ applyNames();derive();SES=sesOf();_fk=null;
+ if(S.dev>=D.devices.length)S.dev=-1;if(S.cat!==null&&S.cat>=D.cats.length)S.cat=null;
+ fillDev();
+ if(S.qm)$("q").oninput({target:$("q")});else render()}
+if(LIVE){ // the files hold the names: no reset or export, and a reload reads everything again
+ const reload=()=>{sessionStorage.setItem(VK,JSON.stringify(Object.fromEntries(VIEW_KEYS.map(k=>[k,S[k]]))));location.reload()};
+ $("refresh").classList.remove("hide");$("rs").classList.add("hide");$("ex").classList.add("hide");
+ $("refresh").onclick=()=>{$("refresh").disabled=true;refreshData().catch(reload).finally(()=>{$("refresh").disabled=false})}; // the label stays: no layout shift
+ $("ed").onclose=()=>{if(dirty)reload()}}
+</script></main>
+</body></html>

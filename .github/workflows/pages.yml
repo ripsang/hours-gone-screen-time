@@ -1,0 +1,40 @@
+name: Pages
+
+# Publish the home page and a demo report (fake data) to GitHub Pages.
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - shared/**
+      - python/screen-time-report.py
+      - .github/workflows/pages.yml
+  schedule:
+    - cron: "0 3 * * 1"  # every Monday, so the fake dates stay current
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: python3 site/build-demo.py _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
