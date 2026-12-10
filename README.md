@@ -6,6 +6,8 @@ The app has one optional request: the update check (see below). It is off by def
 
 Not affiliated with Apple. Apple, macOS, and iPhone are trademarks of Apple Inc.
 
+Provided "as is", without warranty of any kind. Use at your own risk. See the [MIT License](LICENSE).
+
 ## Views
 
 The screenshots use fake data.
