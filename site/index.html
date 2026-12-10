@@ -84,8 +84,9 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.06;letter-spacing:-.015em;marg
 .close{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:var(--s5)}
 .close h2{max-width:14ch}
 footer{padding:clamp(48px,8vw,96px) 0 var(--s7);font-size:13px;color:var(--soft)}
-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s2) var(--s5)}
-footer p{margin:0;max-width:62ch}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:var(--s4) var(--s6);padding-top:var(--s5);border-top:1px solid var(--rule)}
+.legal{display:grid;gap:var(--s1);max-width:80ch}
+footer p{margin:0}
 
 @media(max-width:860px){
  .hero,.head,.list li{grid-template-columns:1fr}
@@ -715,10 +716,12 @@ footer p{margin:0;max-width:62ch}
  </section>
 </div>
 
-<footer><div class="wrap">
- <p>Not affiliated with Apple. Apple, macOS, and iPhone are trademarks of Apple Inc.</p>
- <p>Provided "as is", without warranty of any kind. Use at your own risk.</p>
+<footer><div class="wrap"><div class="foot">
+ <div class="legal">
+  <p>Not affiliated with Apple. Apple, macOS, and iPhone are trademarks of Apple Inc.</p>
+  <p>Provided "as is", without warranty of any kind. Use at your own risk.</p>
+ </div>
  <p><a class="link" href="https://github.com/ripsang/hours-gone-screen-time/blob/main/LICENSE">MIT license</a></p>
-</div></footer>
+</div></div></footer>
 
 </body></html>
