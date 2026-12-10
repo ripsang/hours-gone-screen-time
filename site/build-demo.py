@@ -89,7 +89,7 @@ assert removed == 1, "dark theme rule not found in shared/report.html"
 live = 'const LIVE=location.protocol=="http:";'
 assert report.count(live) == 1, "LIVE line not found in shared/report.html"
 report = report.replace(live, "const LIVE=false;")
-# The demo is read only. Hide the "Edit names" and "Export CSV" buttons and the dialog.
+# The demo is read only. Hide the "Edit names" and "Download CSV" buttons and the dialog.
 assert report.count("</head>") == 1, "</head> not found in shared/report.html"
 report = report.replace("</head>", "<style>#edit,#ed,#csv{display:none!important}</style></head>")
 # Ignore saved edits, so the demo always shows the original fake names.

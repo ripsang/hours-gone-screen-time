@@ -96,13 +96,22 @@ An empty value counts as not set: the report shows the bundle id, or the categor
 
 One file, no network access.
 
-- Views: bars, trend line, heatmap.
+- Views: bars, trend line, heatmap, timeline.
 - Heatmap modes: `Average` (by weekday and hour, per day), `Sum` (the same grid, as a total) and `Daily` (one row per date).
+- Every view keeps the range you chose (`Day`, `Week`, or `All`). Use the arrows to move.
+  The heatmap has no `Day`, and the timeline has no `All`. If you open one of them on that range, it switches to `Week`.
 - Click a bar or a heatmap cell to rank the apps of that slot.
 - Search accepts several terms separated by commas, such as `instagram, facebook`. It matches loosely.
 - The system checkbox shows or hides items such as the lock screen.
-- The CSV button saves the rows you see (hourly totals, with the current filters). It is not the same as the script CSV, which has one row per session.
+- The Download CSV button saves the rows you see (hourly totals, with the current filters). It is not the same as the script CSV, which has one row per session.
   The file name has the same format as the script CSV: `screentime_<download date>_<first day>-<last day>.csv`.
+- The Download Thumbnail button saves a 1080×1920 PNG, the size of an Instagram Story. Send it to your iPhone, for example with AirDrop.
+  The picture follows the open view (bars, trend, heatmap, or timeline) and your settings: range, filters, group by, and heatmap mode.
+  It shows categories and devices, never app names. When you group by app, it shows categories instead.
+  A legend lists the biggest groups: 12 on bars, 8 on trend and timeline.
+  The timeline and the daily heatmap show the newest 14 days.
+  The file name is `hours-gone_<view>_<download date>.png`. The tool makes no request to the internet.
+  Hover over the button to see a small preview of the picture.
 - The Copy for AI button copies a text summary of the data you see (all days, current filters) to the clipboard.
   Paste it into an AI chat, such as ChatGPT or Claude, to get an analysis of your habits. The summary has totals, not raw sessions, and is about 8,000 characters.
   It contains your app names. The tool itself still makes no requests to the internet.

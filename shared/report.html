@@ -17,16 +17,19 @@ main{max-width:1040px;margin:0 auto;padding:36px 20px 56px}
 .side{grid-column:2;grid-row:2/4;align-self:end}
 .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;position:relative}
 .acts .btn{justify-content:center}
-#cp{position:relative}
+#cp,#img{position:relative;text-decoration:underline wavy var(--rule2);text-decoration-thickness:1px;text-underline-offset:4px} /* the wavy line hints at a tooltip */
 #cp::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:max-content;max-width:260px;padding:6px 10px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease)}
-#cp:hover::after,#cp:focus-visible::after{opacity:1;transform:none;transition-delay:.3s}
+#cp:hover::after,#cp:focus-visible::after,#img:hover #imgtip,#img:focus-visible #imgtip{opacity:1;transform:none;transition-delay:.3s}
 #cp.on::after{opacity:1;transform:none}
+#imgtip{display:block;position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:220px;padding:8px 10px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease)}
+#imgpv{display:block;width:180px;height:320px;margin-top:8px;border-radius:4px;outline:1px solid rgba(128,128,128,.4)}
+#imgpv[hidden]{display:none}
 #rs{position:relative;background-image:linear-gradient(var(--rule2),var(--rule2));background-repeat:no-repeat;background-size:0 100%}
 #rs.hold{background-size:100% 100%;transition:background-size 1s linear}
 #rs::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:0;z-index:5;width:max-content;max-width:220px;padding:6px 10px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:12px;font-weight:400;line-height:1.5;text-align:left;white-space:normal;opacity:0;transform:translateY(-2px);pointer-events:none;transition:opacity .15s var(--ease),transform .15s var(--ease)}
 #rs:hover::after,#rs:focus-visible::after{opacity:1;transform:none;transition-delay:.3s}
 #rs.tip::after{opacity:1;transform:none;transition-delay:0s}
-@media(prefers-reduced-motion:reduce){#cp::after,#rs::after{transition:none}#rs.hold{transition:none}}
+@media(prefers-reduced-motion:reduce){#cp::after,#imgtip,#rs::after{transition:none}#rs.hold{transition:none}}
 .eyebrow{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 h1{font:400 44px/1.1 "Instrument Serif","Noto Serif TC",Georgia,serif;margin:6px 0 4px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px}
@@ -88,7 +91,7 @@ select,input[type=search]{font:inherit;font-size:13px;color:var(--ink);backgroun
 .ctl .seg button{flex:1;justify-content:center;padding:0 8px;white-space:nowrap}
 .ctl select,.ctl input[type=search]{width:100%;min-width:0}
 .ctl .chk{height:30px}
-#g-view{grid-area:1/1}#g-span,#g-hm{grid-area:1/2}#g-grain,#g-lay{grid-area:1/3}#chip{grid-area:1/4;justify-self:start;align-self:end}
+#g-view{grid-area:1/1}#g-span{grid-area:1/2}#g-hm,#g-grain,#g-lay{grid-area:1/3}#chip{grid-area:1/4;justify-self:start;align-self:end}
 #g-by{grid-area:2/1}#g-dev{grid-area:2/2}#g-q{grid-area:2/3}.ctl .chk{grid-area:2/4}
 .btn,.seg button,.edb button,.edt button,.nav button,.lg,.chip,.cat,select{transition:background-color .15s var(--ease),color .15s var(--ease),border-color .15s var(--ease),opacity .15s var(--ease)}
 .row{transition:background-color .15s var(--ease)}
@@ -146,7 +149,7 @@ h2{font:500 11px "Geist Mono",ui-monospace,monospace;letter-spacing:.14em;text-t
 <div class="eyebrow" id="eb"></div>
 <h1>Hours Gone</h1>
 <div class="sub" id="meta"></div>
-</div><div class="side"><div class="acts"><button class="btn hide" id="refresh" data-ic="refresh">Refresh</button><button class="btn" id="edit" data-ic="edit">Edit names</button><button class="btn" id="csv" data-ic="download">Export CSV</button><button class="btn" id="cp" data-ic="copy" data-tip="Copies a summary of your usage, with questions, to paste into an AI chat such as ChatGPT or Claude. Nothing is sent from here. The text contains your app names.">Copy for AI</button></div></div></div>
+</div><div class="side"><div class="acts"><button class="btn hide" id="refresh" data-ic="refresh">Refresh</button><button class="btn" id="edit" data-ic="edit">Edit names</button><button class="btn" id="csv" data-ic="download">Download CSV</button><button class="btn" id="img" data-ic="download">Download Thumbnail<span id="imgtip" aria-hidden="true">Saves this view as a 1080×1920 picture for an Instagram Story. It shows categories only, never app names.<canvas id="imgpv" width="360" height="640"></canvas></span></button><button class="btn" id="cp" data-ic="copy" data-tip="Copies a summary of your usage, with questions, to paste into an AI chat such as ChatGPT or Claude. Nothing is sent from here. The text contains your app names.">Copy for AI</button></div></div></div>
 
 <div class="eyebrow kscope" id="kscope"></div>
 <div class="kpis" id="kpis"></div>
@@ -202,14 +205,14 @@ PATHS.trend='<path d="M3 17l6-6 4 4 8-9"/>';
 PATHS.time='<path d="M4 7h8M9 12h10M6 17h7"/>';
 PATHS.copy='<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>';
 document.querySelectorAll("[data-ic]").forEach(b=>b.insertAdjacentHTML("afterbegin",`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PATHS[b.dataset.ic]}</svg>`));
-const I18N={title:"Hours Gone",refresh:"Refresh",refreshing:"Refreshing…",edit:"Edit names",csv:"Export CSV",copied:"Copied",view:"View",bars:"Bars",trend:"Trend",heat:"Heatmap",avg:"Average",daily:"Daily",
+const I18N={title:"Hours Gone",refresh:"Refresh",refreshing:"Refreshing…",edit:"Edit names",csv:"Download CSV",copied:"Copied",view:"View",bars:"Bars",trend:"Trend",heat:"Heatmap",avg:"Average",daily:"Daily",
  range:"Range",day:"Day",week:"Week",all:"All",groupBy:"Group by",category:"Category",device:"Device",sum:"Total",group:"Side by side",grain:"Interval",hour:"Hour",
  sys:"Include system items",export:"Export",resetTab:"Reset tab",close:"Close",prev:"Previous",next:"Next",
  wd:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],wd1:["M","T","W","T","F","S","S"],
  hm:(h,m)=>h?`${h}h ${m}m`:`${m}m`,hrs:s=>s>=3600?`${(s/3600).toFixed(1)}h`:`${Math.round(s/60)}m`,
  tick:v=>v==0?"0":v>=3600?+(v/3600).toFixed(1)+"h":v/60+"m",hTick:i=>i+"h",
  other:"Other",others:n=>`Other (${n})`,less:"Less",more:"More",avgDay:"Avg per day",kTotal:"Total time",dailyAvg:d=>`Daily avg ${d}`,noData:"No data",
- topApp:"Top app",topCat:"Top category",share:p=>`${p}% of total`,peak:"Peak hour",sumOf:h=>`${h} total`,peakAvg:h=>`${h} per day`,allData:n=>`All data · ${n} days`,top:"Most used",
+ topApp:"Top app",topCat:"Top category",topCats:"Top categories",share:p=>`${p}% of total`,peak:"Peak hour",sumOf:h=>`${h} total`,peakAvg:h=>`${h} per day`,allData:n=>`All data · ${n} days`,top:"Most used",
  onlyCat:"Filter by this category",showMore:n=>`Show more (${n} left)`,chip:c=>`Category: ${c} ✕`,meta:(n,d)=>`${n} devices · ${d} days of data`,
  allDev:"All devices",total:"Total",noUse:"No usage",perDay:"/ day"};
 const t=(k,...a)=>{const v=I18N[k];return typeof v=="function"?v(...a):v};
@@ -256,7 +259,7 @@ function filtered(){
  if(k!=_fk){_fk=k;_fr=D.rows.filter(r=>(S.dev<0||r[0]==S.dev)&&(S.sys||D.appCat[r[3]]!=SYS)&&(S.cat===null||D.appCat[r[3]]==S.cat)&&(!S.qm||S.qm[r[3]]))}
  return _fr}
 function scopeDays(){
- if(S.view=="heat"||S.span=="all")return DAYS_ALL;
+ if(S.span=="all")return DAYS_ALL;
  if(S.span=="day")return [S.end];
  const f=toMs(S.end)-dow(S.end)*DAY;return Array.from({length:7},(_,i)=>toStr(f+i*DAY))}
 function rank(rs,cs=rs){ // rs: the rows to rank. cs: the rows that decide the colors (the visible range)
@@ -368,22 +371,23 @@ function drawHeat(rowsIn,days){
  cur={kind:"heat",m,cnt,avg,sum,lab:i=>WD[i/24|0]+" "+String(i%24).padStart(2,"0")+":00 · "+t(sum?"total":"avgDay")}}
 
 // ---- chart: date x hour heatmap (one row per day) ----
-function drawCal(rowsIn){
+function drawCal(rowsIn,days){
+ const ds=days.filter(d=>d>=FIRST&&d<=LAST);
  const m=new Map();rowsIn.forEach(r=>{const k=r[1]+"|"+r[2];m.set(k,(m.get(k)||0)+r[4])});
  const mx=Math.max(1,...m.values());let pk=null;m.forEach((v,k)=>{if(pk===null||v>m.get(pk))pk=k});
- const W=960,L=84,T=22,gap=2,cw=(W-L-8)/24-gap,ch=20,H=T+DAYS_ALL.length*(ch+gap)+34;VB={w:W,h:H};
+ const W=960,L=84,T=22,gap=2,cw=(W-L-8)/24-gap,ch=20,H=T+ds.length*(ch+gap)+34;VB={w:W,h:H};
  let s="";
  for(let h=0;h<24;h+=3)s+=`<text x="${L+h*(cw+gap)+cw/2}" y="${T-8}" text-anchor="middle">${h}</text>`;
- DAYS_ALL.forEach((day,i)=>{
-  const y=T+i*(ch+gap);
+ ds.forEach((day,i)=>{
+  const y=T+i*(ch+gap),gi=DAYS_ALL.indexOf(day);
   s+=`<text x="${L-8}" y="${y+ch/2+4}" text-anchor="end">${mmdd(day)} ${WD[dow(day)]}</text>`;
   for(let h=0;h<24;h++){
-   const k=day+"|"+h,v=m.get(k)||0,x=L+h*(cw+gap),o=v?Math.max(.08,v/mx*.8):0,foc=k==pk&&v>0,sel=S.pick===i*24+h;
+   const k=day+"|"+h,v=m.get(k)||0,x=L+h*(cw+gap),o=v?Math.max(.08,v/mx*.8):0,foc=k==pk&&v>0,sel=S.pick===gi*24+h;
    const ring=sel?' stroke="var(--ink)" stroke-width="2"':foc?' stroke="var(--accent)"':"";
    s+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="var(--tint)"/>`+
     `<rect class="hit" data-day="${day}" data-h="${h}" x="${x}" y="${y}" width="${cw}" height="${ch}" rx="2" fill="${v?(foc?"var(--accent)":"var(--ink)"):"transparent"}" fill-opacity="${foc?.9:o}"${ring}/>`;
    if(Math.round(v/60)>=1)s+=`<text x="${x+cw/2}" y="${y+ch/2+4}" text-anchor="middle" style="fill:${foc||o>.45?"var(--paper)":"var(--ink)"};font-size:10px;pointer-events:none">${Math.round(v/60)}</text>`}});
- const ly=T+DAYS_ALL.length*(ch+gap)+12;
+ const ly=T+ds.length*(ch+gap)+12;
  s+=`<text x="${L}" y="${ly+9}">${t("less")}</text>`;for(let i=0;i<8;i++)s+=`<rect x="${L+36+i*18}" y="${ly}" width="16" height="10" rx="2" fill="var(--ink)" fill-opacity="${.08+i*.1}"/>`;
  s+=`<text x="${L+36+8*18+4}" y="${ly+9}">${t("more")}</text>`;
  $("chart").innerHTML=s;$("chart").classList.remove("nohit");$("legend").innerHTML="";
@@ -399,14 +403,14 @@ function drawTime(days,rk){
  const list=SES.filter(x=>set.has(x[1])&&(S.dev<0||x[0]==S.dev)&&(S.sys||D.appCat[x[3]]!=SYS)&&(S.cat===null||D.appCat[x[3]]==S.cat)&&(!S.qm||S.qm[x[3]]));
  const W=960,L=84,R=8,T=22,B=30,gap=4,pw=W-L-R,n=days.length;
  const ch=n==1?96:n<=7?(300-T-B)/7-gap:18, H=n<=7?300:T+n*(ch+gap)+B;VB={w:W,h:H};
- const X=sec=>L+sec/86400*pw, ln=(ch-(lanes-1)*1)/lanes;
+ const X=sec=>L+sec/86400*pw, ln=ch/lanes; // each device gets a sub-row of 1/lanes of the day. The day keeps its height.
  let s="";
  for(let h=0;h<=24;h+=3){const x=X(h*3600);s+=`<line x1="${x}" x2="${x}" y1="${T-4}" y2="${T+n*(ch+gap)-gap}" stroke="var(--grid)"/>`+(h<24?`<text x="${x}" y="${T-8}" text-anchor="middle">${h}</text>`:"")}
  days.forEach((day,i)=>{const y=T+i*(ch+gap);
   s+=`<text x="${L-8}" y="${y+ch/2+4}" text-anchor="end">${mmdd(day)} ${WD[dow(day)]}</text><rect x="${L}" y="${y}" width="${pw}" height="${ch}" rx="3" fill="var(--tint)"/>`});
  const at=new Map(days.map((d,i)=>[d,i]));
- list.forEach((x,j)=>{const y=T+at.get(x[1])*(ch+gap)+(lanes>1?x[0]*(ln+1):0),w=Math.max((x[5]-x[2])/86400*pw,1);
-  s+=`<rect class="seg" data-k="${keyOf(x)}" data-j="${j}" x="${X(x[2])}" y="${y}" width="${w}" height="${ln}" fill="${rk.colorOf(keyOf(x))}"/>`});
+ list.forEach((x,j)=>{const y=T+at.get(x[1])*(ch+gap)+(lanes>1?x[0]*ln:0),w=Math.max((x[5]-x[2])/86400*pw,1);
+  s+=`<rect class="seg" data-k="${keyOf(x)}" data-j="${j}" x="${X(x[2])}" y="${y}" width="${w}" height="${lanes>1?ln-1:ln}" fill="${rk.colorOf(keyOf(x))}"/>`}); // 1 px apart, so two lanes do not merge
  $("chart").innerHTML=s;$("chart").classList.add("nohit");$("legend").innerHTML="";
  cur={kind:"time",list}}
 
@@ -416,7 +420,7 @@ function drawKpis(rowsIn,days){
  rowsIn.forEach(r=>{at.set(r[3],(at.get(r[3])||0)+r[4]);const c=D.appCat[r[3]];ct.set(c,(ct.get(c)||0)+r[4]);hh[r[2]]+=r[4]});
  const top=m=>[...m].sort((a,b)=>b[1]-a[1])[0], ta=top(at), tc=top(ct), ph=hh.indexOf(Math.max(...hh));
  const nd=days.filter(d=>d>=FIRST&&d<=LAST).length;
- $("kscope").textContent=S.view=="heat"||S.span=="all"?t("allData",nd):S.span=="day"?t("day")+" · "+S.end+" ("+WD[dow(S.end)]+")":t("week")+" · "+days[0]+" – "+days[days.length-1];
+ $("kscope").textContent=S.span=="all"?t("allData",nd):S.span=="day"?t("day")+" · "+S.end+" ("+WD[dow(S.end)]+")":t("week")+" · "+days[0]+" – "+days[days.length-1];
  const k=(a,b,c,sm)=>`<div class="kpi"><div class="k">${a}</div><div class="v${sm?" s":""}" title="${esc(b)}">${esc(b)}</div><div class="d">${esc(c)}</div></div>`;
  $("kpis").innerHTML=
   k(t("kTotal"),tot?hrs(tot):"—",nd>1&&tot?t("dailyAvg",hrs(tot/nd)):(tot?"":t("noData")))+
@@ -443,18 +447,18 @@ function sync(){
  document.querySelectorAll(".seg").forEach(g=>[...g.children].forEach(b=>b.classList.toggle("on",S[g.dataset.k]==b.dataset.v)));
  const v=S.view;
  $("g-hm").classList.toggle("hide",v!="heat");
- document.querySelector('[data-k="span"] [data-v="all"]').disabled=v=="time";
- $("g-span").classList.toggle("hide",v=="heat");
+ document.querySelector('[data-k="span"] [data-v="all"]').disabled=v=="time"; // all days make a timeline too long
+ document.querySelector('[data-k="span"] [data-v="day"]').disabled=v=="heat"; // a weekday grid needs more than one day
  $("g-lay").classList.toggle("hide",!(v=="bar"&&S.dev<0&&S.by!="dev"));
  $("g-grain").classList.toggle("hide",!(v=="line"&&S.span!="day"));
- $("nav").classList.toggle("vh",v=="heat"||S.span=="all");
+ $("nav").classList.toggle("vh",S.span=="all");
  $("chip").classList.toggle("hide",S.cat===null);$("chip").textContent=S.cat===null?"":t("chip",D.cats[S.cat]);
  $("dev").value=String(S.dev)}
 function render(){
  fadeKey=null;fade.textContent="";
  if(S.end<FIRST)S.end=FIRST;if(S.end>MAXEND)S.end=MAXEND;
  const days=scopeDays(), set=new Set(days);
- const rowsIn=S.span=="all"||S.view=="heat"?filtered():filtered().filter(r=>set.has(r[1]));
+ const rowsIn=S.span=="all"?filtered():filtered().filter(r=>set.has(r[1]));
  const nSlots=S.span=="day"?24:days.length;
  const heat=S.view=="heat",cal=heat&&S.hm=="cal";
  if(S.view=="line"||S.view=="time"||S.pick>=(cal?DAYS_ALL.length*24:heat?168:nSlots))S.pick=null;
@@ -468,7 +472,7 @@ function render(){
  $("range").textContent=S.span=="day"?S.end+" ("+WD[dow(S.end)]+")":days[0]+" – "+days[days.length-1];
  $("prev").disabled=days[0]<=FIRST;$("next").disabled=days[days.length-1]>=MAXEND;
  drawKpis(rowsIn,days);
- if(S.view=="bar")drawBar(rowsIn,days,rk);else if(S.view=="line")drawLine(rowsIn,days,rk);else if(S.view=="time")drawTime(days,rk);else if(cal)drawCal(rowsIn);else drawHeat(rowsIn,days);
+ if(S.view=="bar")drawBar(rowsIn,days,rk);else if(S.view=="line")drawLine(rowsIn,days,rk);else if(S.view=="time")drawTime(days,rk);else if(cal)drawCal(rowsIn,days);else drawHeat(rowsIn,days);
  $("chart").setAttribute("viewBox",`0 0 ${VB.w} ${VB.h}`);
  const lab=S.pick!==null?cur.lab(S.pick):"";
  drawList(pr,rk,lab)}
@@ -478,7 +482,7 @@ const fillDev=()=>{$("dev").innerHTML='<option value="-1">'+t("allDev")+'</optio
 fillDev();
 document.querySelectorAll(".seg").forEach(g=>g.onclick=e=>{
  const v=e.target.dataset.v;if(!v)return;const k=g.dataset.k;S[k]=v;S.pick=null;S.focus=null;
- if(k=="view"&&v=="time"&&S.span=="all"){S.span="week";S.grain="hour"}
+ if(k=="view"&&(v=="time"&&S.span=="all"||v=="heat"&&S.span=="day")){S.span="week";S.grain="hour"} // the range is off in the new view
  if(k=="span")S.grain=v=="all"?"day":"hour";
  render();
  if(k=="view"||k=="hm"){const c=$("chart");c.classList.remove("in");void c.getBoundingClientRect();c.classList.add("in")}});
@@ -631,6 +635,95 @@ $("csv").onclick=()=>{
  const md=s=>s.slice(5).replace("-","");
  const span=rows.length?`_${md(rows[0][1])}-${md(rows[rows.length-1][1])}`:"";
  download(`screentime_${TODAY.replace(/-/g,"")}${span}.csv`,"\ufeff"+lines.join("\n"),"text/csv")};
+// Download image: a 1080x1920 card (9:16) for an Instagram Story. The card follows the screen:
+// the view, range, filters, group by, side by side, interval, heatmap mode and the picked slot.
+// One exception: it never shows app names. "Group by app" shows categories instead.
+// The content stays between y=250 and y=1670, because the Story screen hides the rest.
+const card=()=>{
+ const days=scopeDays(),set=new Set(days),v=S.view,dayIdx=new Map(days.map((d,i)=>[d,i]));
+ const rows=S.span=="all"?filtered():filtered().filter(r=>set.has(r[1]));
+ const tot=rows.reduce((a,r)=>a+r[4],0);if(!tot)return null;
+ const by=S.by=="dev"?"dev":"cat",key=r=>by=="dev"?r[0]:D.appCat[r[3]],nm=k=>k<0?t("other"):by=="dev"?D.devices[k]:D.cats[k];
+ const nd=days.filter(d=>d>=FIRST&&d<=LAST).length,col=colorsFor(by,rows),colOf=k=>col.get(k)||GRAY;
+ const rank=rs=>{const m=new Map();rs.forEach(r=>m.set(key(r),(m.get(key(r))||0)+r[4]));return[...m].sort((a,b)=>b[1]-a[1])};
+ const top=rank(rows),keys=top.slice(0,12).map(x=>x[0]);
+ const cv=document.createElement("canvas");cv.width=1080;cv.height=1920;
+ const g=cv.getContext("2d"),SANS='Geist,"PingFang TC","Noto Sans TC",system-ui,sans-serif',MONO='"Geist Mono",ui-monospace,Menlo,monospace';
+ const BG="#f5f5f5",INK="#2d3142",MUT="#4f5d75",SOFT="#5a6580",ACC="#bf4520",TRK="rgba(45,49,66,.07)",pad=n=>String(n).padStart(2,"0");
+ const tx=(s,x,y,font,color,align="left",mw)=>{g.font=font;g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y,mw)};
+ const bar=(x,y,w,h,color)=>{g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,Math.min(w,h)/2);g.fill()};
+ const lab=(s,y)=>tx(s.toUpperCase(),90,y,"500 30px "+MONO,SOFT);
+ // A legend in two columns: a dot, the group name and its time. It shows up to rows*2 groups, the biggest first.
+ const legend=(rs,y0,rows,pitch)=>rank(rs).slice(0,rows*2).forEach(([k,x],i)=>{const cx=90+i%2*470,y=y0+(i>>1)*pitch;
+  g.fillStyle=colOf(k);g.beginPath();g.arc(cx+12,y-10,12,0,7);g.fill();
+  tx(nm(k),cx+36,y,"400 30px "+SANS,INK,"left",270);tx(hrs(x),cx+430,y,"400 28px "+MONO,MUT,"right")});
+ g.fillStyle=BG;g.fillRect(0,0,1080,1920);
+ tx("HOURS GONE",90,300,"500 34px "+MONO,ACC);
+ tx($("kscope").textContent,90,360,"400 40px "+SANS,MUT);
+ const fl=[S.dev>=0&&D.devices[S.dev],S.cat!==null&&D.cats[S.cat]].filter(Boolean).join(" · ");
+ if(fl)tx(fl,90,410,"400 30px "+SANS,SOFT,"left",900);
+ tx(hrs(tot),90,570,"700 220px "+SANS,INK);
+ tx(t("kTotal")+(nd>1?" · "+t("dailyAvg",hrs(tot/nd)):""),90,640,"400 38px "+SANS,MUT);
+ if(v=="line"){ // one line per group, like the screen. A single day, or the hour interval, uses hours.
+  const hourly=S.grain=="hour"||S.span=="day",n=hourly?days.length*24:days.length,idx=r=>hourly?dayIdx.get(r[1])*24+r[2]:dayIdx.get(r[1]);
+  const ks=new Map(keys.slice(0,8).map(k=>[k,new Float64Array(n)]));rows.forEach(r=>{const a=ks.get(key(r));if(a)a[idx(r)]+=r[4]});
+  const mx=Math.max(1,...[...ks.values()].map(a=>Math.max(...a))),X=i=>90+(n>1?900*i/(n-1):450),Y=x=>1300-480*x/mx;
+  lab(t("trend"),770);
+  g.lineJoin="round";g.lineWidth=6;
+  ks.forEach((a,k)=>{g.beginPath();a.forEach((x,i)=>i?g.lineTo(X(i),Y(x)):g.moveTo(X(i),Y(x)));g.strokeStyle=colOf(k);g.globalAlpha=S.focus===null||S.focus===k?1:.2;g.stroke()});
+  g.globalAlpha=1;
+  if(hourly&&days.length==1)for(let i=0;i<24;i+=6)tx(pad(i),X(i),1350,"400 26px "+MONO,SOFT,"center");
+  else{const st=Math.ceil(days.length/6);days.forEach((d,i)=>{if(i%st==0)tx(days.length<=7?WD1[dow(d)]+" "+mmdd(d):mmdd(d),X(hourly?i*24:i),1350,"400 26px "+MONO,SOFT,"center")})}
+  const tt=new Float64Array(n);rows.forEach(r=>{tt[idx(r)]+=r[4]});const mt=Math.max(...tt),pk=tt.indexOf(mt),pd=days[hourly?pk/24|0:pk];
+  lab(t("peak")+" · "+(hourly?(days.length>1?mmdd(pd)+" ":"")+pad(pk%24)+":00":(days.length<=7?WD[dow(pd)]+" ":"")+mmdd(pd))+" · "+hrs(mt),1415);
+  legend(rows.filter(r=>ks.has(key(r))),1480,4,50);
+ }else if(v=="heat"){ // a grid. Average and Sum: weekday x hour. Daily: one row per date. The newest 14 days only.
+  const cal=S.hm=="cal",dl=days.filter(d=>d>=FIRST&&d<=LAST).slice(-14),m=cal?dl.map(()=>new Float64Array(24)):Array.from({length:7},()=>new Float64Array(24)),cnt=new Array(7).fill(0);
+  if(cal){const at=new Map(dl.map((d,i)=>[d,i]));rows.forEach(r=>{if(at.has(r[1]))m[at.get(r[1])][r[2]]+=r[4]})}
+  else{days.forEach(d=>cnt[dow(d)]++);rows.forEach(r=>{m[dow(r[1])][r[2]]+=r[4]})}
+  const val=(cal||S.hm=="sum"?m:m.map((row,d)=>Array.from(row,x=>cnt[d]?x/cnt[d]:0))).map(r=>Array.from(r)),mx=Math.max(1,...val.flat()),n=val.length,ch=Math.min(80,640/n-10),pt=ch+10;let pk=[0,0];
+  val.forEach((row,d)=>row.forEach((x,h)=>{if(x>val[pk[0]][pk[1]])pk=[d,h]}));
+  lab(t("heat")+" · "+t(cal?"daily":S.hm=="sum"?"total":"avg"),770);
+  [0,6,12,18].forEach(h=>tx(pad(h),170+h*34.2,825,"400 26px "+MONO,SOFT));
+  val.forEach((row,d)=>{tx(cal?mmdd(dl[d]):WD[d],90,840+d*pt+ch/2+9,"400 "+(cal?24:28)+"px "+MONO,SOFT);
+   row.forEach((x,h)=>{const cx=170+h*34.2,cy=840+d*pt;bar(cx,cy,30,ch,TRK);
+    if(x)bar(cx,cy,30,ch,d==pk[0]&&h==pk[1]?ACC:"rgba(45,49,66,"+(.12+.7*x/mx)+")")})});
+  lab(t("peak"),1520);
+  tx((cal?mmdd(dl[pk[0]]):WD[pk[0]])+" "+pad(pk[1])+":00 · "+hrs(val[pk[0]][pk[1]])+(cal||S.hm=="sum"?"":" "+t("perDay")),90,1590,"600 52px "+SANS,INK,"left",900);
+  // In Sum mode the value adds up several days. The note says so, because one hour cannot hold 4.8h.
+  if(!cal&&S.hm=="sum"&&cnt[pk[0]]>1)tx(`Total of ${cnt[pk[0]]} days (${WD[pk[0]]})`,90,1645,"400 32px "+SANS,SOFT);
+ }else if(v=="time"){ // one row per day, each session at its real time. The newest 14 days only.
+  const dl=days.filter(d=>d>=FIRST&&d<=LAST).slice(-14),at=new Map(dl.map((d,i)=>[d,i])),n=dl.length,ch=Math.min(110,640/n-6);
+  lab("Timeline",770);
+  [0,6,12,18,24].forEach(h=>tx(pad(h),170+h/24*820,825,"400 26px "+MONO,SOFT,h==24?"right":"left"));
+  dl.forEach((d,i)=>{const y=850+i*(ch+6);tx(mmdd(d),90,y+ch/2+8,"400 24px "+MONO,SOFT);bar(170,y,820,ch,TRK)});
+  SES.filter(x=>at.has(x[1])&&(S.dev<0||x[0]==S.dev)&&(S.sys||D.appCat[x[3]]!=SYS)&&(S.cat===null||D.appCat[x[3]]==S.cat)&&(!S.qm||S.qm[x[3]])).forEach(x=>{
+   g.fillStyle=colOf(by=="dev"?x[0]:D.appCat[x[3]]);g.fillRect(170+x[2]/86400*820,850+at.get(x[1])*(ch+6),Math.max((x[5]-x[2])/86400*820,1.5),ch)});
+  legend(rows,1540,4,40);
+ }else{ // bars: stacked by group, one bar per day (per hour for one day). Side by side per device, as on the screen.
+  const day=S.span=="day",n=day?24:days.length,slot=r=>day?r[2]:dayIdx.get(r[1]),grp=S.dev<0&&S.lay=="group"&&S.by!="dev";
+  const dt=new Map();rows.forEach(r=>dt.set(r[0],(dt.get(r[0])||0)+r[4]));
+  const ser=grp?[...dt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]):[-1],ns=ser.length;
+  const bars=ser.map(()=>Array.from({length:n},()=>new Map()));
+  rows.forEach(r=>{const k=keys.includes(key(r))?key(r):-1,m=bars[grp?ser.indexOf(r[0]):0][slot(r)];m.set(k,(m.get(k)||0)+r[4])});
+  const sum=m=>[...m.values()].reduce((a,b)=>a+b,0),mx=Math.max(1,...bars.flat().map(sum));
+  const bw=900/n,gw=bw*(ns>1?.84:.66),sw=gw/ns,order=[...keys,-1];
+  lab(t("bars"),770);
+  g.fillStyle=TRK;g.fillRect(90,1150,900,2);
+  bars.forEach((sb,si)=>sb.forEach((m,i)=>{let y=1150;const x=90+i*bw+(bw-gw)/2+si*sw;g.globalAlpha=S.pick===null||S.pick===i?1:.28;
+   order.filter(k=>m.get(k)).forEach(k=>{const h=330*m.get(k)/mx;y-=h;g.fillStyle=k<0?GRAY:colOf(k);g.fillRect(x,y,Math.max(sw*(ns>1?.9:1)-1,1),Math.max(h,1))})}));
+  g.globalAlpha=1;
+  const ev=day?3:Math.ceil(n/8);for(let i=0;i<n;i+=ev)tx(day?pad(i):S.span=="week"?WD1[dow(days[i])]:mmdd(days[i]),90+i*bw+bw/2,1192,"400 24px "+MONO,SOFT,"center");
+  tx(hrs(mx),990,790,"400 26px "+MONO,SOFT,"right");
+  const pr=S.pick===null?rows:rows.filter(r=>slot(r)===S.pick);
+  lab(t("top")+(S.pick===null?"":" · "+(day?pad(S.pick)+":00":days[S.pick].slice(5)+" "+WD[dow(days[S.pick])])),1290);
+  legend(pr,1360,6,56);
+ }
+ return cv};
+$("img").onclick=()=>{const cv=card();if(cv)cv.toBlob(b=>download(`hours-gone_${S.view}_${TODAY.replace(/-/g,"")}.png`,b,"image/png"),"image/png")};
+// The preview draws the same card, then scales it down. It draws once on each hover, with no PNG encode.
+$("img").onmouseenter=$("img").onfocus=()=>{const cv=card(),pv=$("imgpv");pv.hidden=!cv;
+ if(cv){const c=pv.getContext("2d");c.imageSmoothingQuality="high";c.drawImage(cv,0,0,pv.width,pv.height)}};
 $("chip").onclick=()=>{S.cat=null;S.pick=null;render()};
 $("q").oninput=e=>{
  const qs=e.target.value.toLowerCase().split(",").map(w=>w.trim()).filter(Boolean);S.qk=qs.join(",");
