@@ -1,6 +1,7 @@
 # Hours Gone: Screen Time Report
 
 See how much time you spend in each app on your Mac and iPhone.
+The app reads the Screen Time data that Apple already stores on your Mac. It records nothing in the background.
 Everything runs on your computer. By default, the tools make no requests to the internet.
 The app has one optional request: the update check (see below). It is off by default.
 
