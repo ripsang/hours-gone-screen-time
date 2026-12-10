@@ -102,6 +102,11 @@ final class PayloadTests: XCTestCase {
         let html = try renderReport(template: "<script>const D=__DATA__;</script>", payload: ["apps": ["a.b"]])
         XCTAssertEqual(html, "<script>const D={\"apps\":[\"a.b\"]};</script>")
     }
+
+    func testRenderReportCannotCloseScriptBlock() throws {
+        let html = try renderReport(template: "<script>const D=__DATA__;</script>", payload: ["names": ["</script><script>alert(1)</script>"]])
+        XCTAssertEqual(html.components(separatedBy: "</script>").count, 2)  // only the template's own end tag
+    }
 }
 
 final class UpdateTests: XCTestCase {
