@@ -22,10 +22,13 @@ The [project site](https://ripsang.github.io/hours-gone-screen-time/) has a live
 ## Install the app
 
 Requirements: macOS 13 or later, Apple Silicon or Intel.
+Tested only on macOS 26 with Apple Silicon. Other versions should work, but nobody has checked.
 For iPhone data: the same Apple ID, and Screen Time "Share Across Devices" turned on.
 
 1. Download `Hours-Gone-Screen-Time-Report.dmg` from the Releases page. Drag the app to `Applications`.
-2. The app is not notarized. Right-click it, then choose `Open`, the first time.
+2. The app is not notarized. macOS blocks it the first time you open it.
+   Open System Settings → Privacy & Security, then click `Open Anyway`.
+   On macOS 14 and earlier, you can right-click the app and choose `Open` instead.
 3. Turn on Full Disk Access for the app: System Settings → Privacy & Security → Full Disk Access.
    The app cannot read the Screen Time data without it.
 4. Open the app. The dashboard opens in the app window. The `Refresh` button reads the data again.
